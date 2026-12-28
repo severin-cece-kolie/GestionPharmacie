@@ -53,3 +53,4 @@ Pour ajouter une page : une ligne dans `config/routes.php` (avec son droit), une
 5. [Rapport de tests](docs/05-RAPPORT-DE-TESTS.md)
 6. [Risques restants](docs/06-RISQUES-RESTANTS.md)
 7. [Espace en ligne et sauvegarde automatique](docs/07-ESPACE-EN-LIGNE.md)
+8. [Accès distant complet](docs/08-ACCES-DISTANT-COMPLET.md)
