@@ -53,3 +53,9 @@ Options : `-Heure 18:30`, `-Copie E:\Sauvegardes` (clé USB ou autre disque), `-
 | `storage\logs\sauvegardes.log` | Sauvegardes réussies ou échouées |
 
 Les tâches s'exécutent quand la session Windows est ouverte (verrouillée convient).
+
+## Limites
+
+- Le PC doit être allumé pour envoyer. Le site indique la date des chiffres et prévient au-delà de 24 heures.
+- La limite d'essais par minute est déclarée à Netlify, mais elle ne s'est pas déclenchée lors d'un essai de 36 requêtes. La protection repose sur la longueur du mot de passe.
+- L'offre gratuite de Netlify a un plafond mensuel ; chaque redéploiement en consomme une part, les envois très peu. Un plafond atteint suspend le site, jamais la caisse.

@@ -46,6 +46,7 @@ Sans ces variables, seuls les tests unitaires s'exécutent. Les suites peuvent t
 | Syntaxe et tests unitaires sous PHP 8.1 | Réussi |
 | Cohérence de la base après le parcours (`bin/check-integrity.php`) | 5 contrôles sur 5 |
 | Espace en ligne, sur un site local : envoi, relecture dans Chromium, mauvais mot de passe, jeton refusé, données invalides | Réussi |
+| Même parcours sur le site Netlify réel, avec des données d'essai | Réussi |
 | Coupure de connexion, puis retour | Essai suivant réussi, puis aucun envoi sans changement |
 | `outils/sauvegarder.ps1` sous PowerShell 7 : sauvegarde vérifiée, puis dossier interdit | Réussi, puis échec signalé avec code 1 |
 
