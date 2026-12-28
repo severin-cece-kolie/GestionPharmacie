@@ -46,11 +46,21 @@ try {
             throw new RuntimeException('Les deux mots de passe sont différents. Recommencez.');
         }
         $config = EnLigne::configure($argv[2] ?? '', $password);
+        // Meme site : le jeton est garde, le site n'a pas besoin d'etre modifie.
+        $previous = $read($configFile);
+        $same = ($previous['url'] ?? '') === $config['url'] && ($previous['jeton'] ?? '') !== '';
+        if ($same) {
+            $config['jeton'] = $previous['jeton'];
+        }
         if (file_put_contents($configFile, json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) === false) {
             throw new RuntimeException('Impossible d\'écrire dans le dossier storage.');
         }
         @chmod($configFile, 0600);
         @unlink($stateFile);
+        if ($same) {
+            echo PHP_EOL . 'Mot de passe changé. Lancez maintenant : php bin/en-ligne.php envoyer' . PHP_EOL;
+            exit(0);
+        }
         echo PHP_EOL . 'Liaison prête. Empreinte à inscrire sur le site (ce n\'est pas un secret) :' . PHP_EOL . EnLigne::fingerprint($config) . PHP_EOL;
         exit(0);
     }

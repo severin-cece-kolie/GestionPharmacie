@@ -16,7 +16,8 @@
     <h1>Consulter la pharmacie</h1>
     <form id="ouvrir">
       <label for="mdp">Mot de passe de consultation</label>
-      <input id="mdp" type="password" required autocomplete="current-password" autofocus>
+      <input id="mdp" type="password" required autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" autofocus>
+      <label class="case"><input id="voir" type="checkbox">Afficher ce que je tape</label>
       <p class="erreur" id="erreur" role="alert" hidden></p>
       <button class="btn btn-primary" type="submit">Ouvrir</button>
     </form>

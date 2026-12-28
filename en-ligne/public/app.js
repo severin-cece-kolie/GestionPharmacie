@@ -16,7 +16,7 @@ async function api(headers) {
   let response
   try { response = await fetch('/api/espace', { headers, cache: 'no-store' }) } catch { throw new Refus('Pas de connexion Internet. Vérifiez le réseau, puis réessayez.') }
   if (response.status === 404) throw new Refus('Le PC de la pharmacie n’a encore rien envoyé.')
-  if (response.status === 401) throw new Refus('Mot de passe incorrect.')
+  if (response.status === 401) throw new Refus('Mot de passe incorrect. Vérifiez les majuscules et les espaces.')
   if (response.status === 429) throw new Refus('Trop d’essais. Attendez une minute, puis recommencez.')
   if (!response.ok) throw new Refus('Le site ne répond pas correctement. Réessayez dans quelques minutes.')
   return response.json()
@@ -97,14 +97,15 @@ $('ouvrir').addEventListener('submit', async (event) => {
   button.disabled = true; button.textContent = 'Ouverture…'; $('erreur').hidden = true
   try {
     keys = await derive($('mdp').value); await load()
-    sessionStorage.setItem('gp', JSON.stringify(keys)); $('mdp').value = ''; open(true)
+    sessionStorage.setItem('gp', JSON.stringify(keys)); $('mdp').value = ''; $('mdp').type = 'password'; $('voir').checked = false; open(true)
   } catch (error) { close(error instanceof Refus ? error.message : 'Ce navigateur ne peut pas ouvrir la page. Mettez-le à jour, puis réessayez.') }
   button.disabled = false; button.textContent = 'Ouvrir'
 })
+$('voir').addEventListener('change', () => { $('mdp').type = $('voir').checked ? 'text' : 'password' })
 $('actualiser').addEventListener('click', async () => {
   const button = $('actualiser'); button.disabled = true
   try { await load() } catch (error) {
-    if (error.message === 'Mot de passe incorrect.') close('Le mot de passe a changé. Saisissez le nouveau.')
+    if (error.message.startsWith('Mot de passe incorrect')) close('Le mot de passe a changé. Saisissez le nouveau.')
     else { $('fraicheur').textContent = error instanceof Refus ? error.message : 'Actualisation impossible.'; $('fraicheur').className = 'vieux' }
   }
   button.disabled = false

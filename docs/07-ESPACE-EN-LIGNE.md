@@ -39,7 +39,7 @@ powershell -ExecutionPolicy Bypass -File outils\installer-taches.ps1
 
 Options : `-Heure 18:30`, `-Copie E:\Sauvegardes` (clé USB ou autre disque), `-Serveur .\SQLEXPRESS`.
 
-**Changer le mot de passe** : refaire les étapes 2 à 4.
+**Changer le mot de passe** : refaire les étapes 2 et 4. Le jeton est conservé : le site n'est pas à modifier.
 
 ## Sauvegarde
 
