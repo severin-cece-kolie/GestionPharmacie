@@ -38,7 +38,9 @@ Pour une vraie pharmacie, ou pour **mettre à niveau une base existante**, suivr
 | `app/Models/` | Requêtes SQL |
 | `config/` | Routes, droits et textes d'aide |
 | `database/migrations/` | Évolutions de la base |
-| `bin/` | Migration, création d'administrateur, contrôle de cohérence |
+| `bin/` | Migration, création d'administrateur, contrôle de cohérence, envoi en ligne |
+| `en-ligne/` | Site de consultation à distance (Netlify), indépendant de l'application |
+| `outils/` | Sauvegarde et tâches planifiées Windows |
 
 Pour ajouter une page : une ligne dans `config/routes.php` (avec son droit), une méthode de contrôleur, une vue. Une adresse absente de ce fichier est refusée. Toute écriture de stock passe par `StockService`.
 
@@ -50,3 +52,4 @@ Pour ajouter une page : une ligne dans `config/routes.php` (avec son droit), une
 4. [Sécurité](docs/04-SECURITE.md)
 5. [Rapport de tests](docs/05-RAPPORT-DE-TESTS.md)
 6. [Risques restants](docs/06-RISQUES-RESTANTS.md)
+7. [Espace en ligne et sauvegarde automatique](docs/07-ESPACE-EN-LIGNE.md)

@@ -81,6 +81,16 @@ final class Medicament extends Model
         );
     }
 
+    /** Tout le stock vendable, pour l'espace en ligne. */
+    public function stockList(): array
+    {
+        [$from, $dates] = $this->withLots(0);
+        return $this->db->all(
+            "SELECT m.nom, m.prix, m.seuil_alerte, m.quantite - s.perimee AS vendable, s.prochaine FROM {$from} WHERE m.actif = 1 ORDER BY m.nom",
+            $dates
+        );
+    }
+
     public function lowStock(int $limit): array
     {
         [$from, $dates] = $this->withLots(0);

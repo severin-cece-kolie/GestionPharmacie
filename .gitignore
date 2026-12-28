@@ -4,3 +4,6 @@
 !/storage/logs/.gitkeep
 .phpunit.cache/
 .phpunit.result.cache
+/storage/en-ligne*.json
+.netlify
+node_modules/

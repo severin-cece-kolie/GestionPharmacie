@@ -2,12 +2,12 @@
 
 Exécutés le 28 décembre 2026 sous Linux, avec PHP 8.3 et un vrai SQL Server 2022. Aucune donnée réelle de la pharmacie n'a été utilisée.
 
-## 1. Tests automatiques : 65 réussis sur 65
+## 1. Tests automatiques : 72 réussis sur 72
 
 | Suite | Tests | Vérifications | Couvre |
 |---|---|---|---|
-| `unitaires` | 27 | 212 | Montants, validation, droits déclarés sur chaque route, mots de passe, CSV, masquage des secrets |
-| `integration` | 26 | 123 | Mise à niveau d'une base d'origine et d'une base contenant déjà des tables de même nom, ventes, retours, annulations, bénéfice, stock, achats, comptes, concurrence |
+| `unitaires` | 33 | 227 | Espace en ligne (chiffrement, réglages refusés), montants, validation, droits déclarés sur chaque route, mots de passe, CSV, masquage des secrets |
+| `integration` | 27 | 132 | Mise à niveau d'une base d'origine et d'une base contenant déjà des tables de même nom, ventes, retours, annulations, bénéfice, stock, achats, comptes, concurrence |
 | `http` | 12 | 239 | Application complète par HTTP : accès anonyme, matrice rôle × adresse, CSRF, injection, XSS, prix falsifié, sessions, erreurs |
 
 Résultats marquants :
@@ -45,6 +45,9 @@ Sans ces variables, seuls les tests unitaires s'exécutent. Les suites peuvent t
 | `APP_HTTPS=true` | Cookie `Secure` et HSTS envoyés (sans vrai certificat) |
 | Syntaxe et tests unitaires sous PHP 8.1 | Réussi |
 | Cohérence de la base après le parcours (`bin/check-integrity.php`) | 5 contrôles sur 5 |
+| Espace en ligne, sur un site local : envoi, relecture dans Chromium, mauvais mot de passe, jeton refusé, données invalides | Réussi |
+| Coupure de connexion, puis retour | Essai suivant réussi, puis aucun envoi sans changement |
+| `outils/sauvegarder.ps1` sous PowerShell 7 : sauvegarde vérifiée, puis dossier interdit | Réussi, puis échec signalé avec code 1 |
 
 ### Vitesse avec 100 000 ventes, 2 000 médicaments et 3 000 clients
 
@@ -68,6 +71,7 @@ Les chiffres affichés par les anciennes et les nouvelles requêtes ont été co
 
 ## 4. Non testé
 
+- Tâches planifiées Windows et Windows PowerShell 5.1 (syntaxe vérifiée seulement).
 - Windows, XAMPP et IIS eux-mêmes ; SQL Server Express et les versions antérieures à 2022.
 - Tests de base de données sous PHP 8.1 (syntaxe et tests unitaires seulement).
 - Firefox et Safari ; imprimantes de caisse.

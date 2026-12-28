@@ -124,7 +124,7 @@ Chaque page a son bouton **Aide**. Les textes sont dans `config/aide.php`.
 
 ## 8. Exploitation
 
-- **Sauvegarde quotidienne** de la base, copiée hors du serveur. Testez une restauration régulièrement. SQL Server Express n'a pas d'agent : utilisez le Planificateur de tâches Windows avec `sqlcmd`.
+- **Sauvegarde quotidienne** de la base, copiée hors du serveur. Testez une restauration régulièrement. `outils\installer-taches.ps1` la programme (voir [Espace en ligne et tâches automatiques](07-ESPACE-EN-LIGNE.md)).
 - `php bin/check-integrity.php` chaque semaine : code de sortie 1 si une anomalie est trouvée.
 - Journaux techniques dans `storage/logs/`. Une erreur affichée porte une référence, à y rechercher.
 - Mise à jour : sauvegarde, nouveaux fichiers, `php bin/migrate.php`.
