@@ -2,12 +2,12 @@
 
 Exécutés le 28 décembre 2026 sous Linux, avec PHP 8.3 et un vrai SQL Server 2022. Aucune donnée réelle de la pharmacie n'a été utilisée.
 
-## 1. Tests automatiques : 61 réussis sur 61
+## 1. Tests automatiques : 63 réussis sur 63
 
 | Suite | Tests | Vérifications | Couvre |
 |---|---|---|---|
 | `unitaires` | 27 | 210 | Montants, validation, droits déclarés sur chaque route, mots de passe, CSV, masquage des secrets |
-| `integration` | 23 | 93 | Mise à niveau d'une base d'origine, ventes, retours, annulations, bénéfice, stock, achats, comptes, concurrence |
+| `integration` | 25 | 108 | Mise à niveau d'une base d'origine et d'une base contenant déjà des tables de même nom, ventes, retours, annulations, bénéfice, stock, achats, comptes, concurrence |
 | `http` | 11 | 231 | Application complète par HTTP : accès anonyme, matrice rôle × adresse, CSRF, injection, XSS, prix falsifié, sessions, erreurs |
 
 Résultats marquants :

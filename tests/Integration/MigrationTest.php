@@ -56,4 +56,36 @@ final class MigrationTest extends DbTestCase
         self::assertSame(8, $this->quantity(1));
         $this->assertConsistent();
     }
+
+    /** Base ou des tables de meme nom ont ete ajoutees a la main ; 001 deja appliquee, comme apres un premier echec. */
+    public function testUpgradeKeepsUnknownTablesUnderAnotherName(): void
+    {
+        self::$db->pdo()->exec(file_get_contents(BASE_PATH . '/tests/fixtures/tables_intermediaires.sql'));
+        self::$db->pdo()->exec("CREATE TABLE migrations (nom VARCHAR(120) NOT NULL PRIMARY KEY, appliquee_le DATETIME2(0) NOT NULL); INSERT INTO migrations VALUES ('001_socle.sql', SYSDATETIME())");
+        $before = array_map(self::$db->all(...), self::SNAPSHOT);
+        $account = self::$db->all('SELECT * FROM utilisateurs');
+
+        self::assertStringContainsString('3 migration(s)', self::migrate());
+        self::assertSame($before, array_map(self::$db->all(...), self::SNAPSHOT));
+        self::assertSame($account, self::$db->all('SELECT * FROM utilisateurs_ancien'));
+        foreach (['fournisseurs_ancien', 'approvisionnements', 'factures', 'logs_activite'] as $table) {
+            self::assertSame('0', (string) self::$db->value("SELECT COUNT(*) FROM {$table}"));
+        }
+        self::assertStringContainsString('déjà à jour', self::migrate());
+
+        parent::setUp();
+        $this->sales()->create($this->clientId, [1 => 1], 0, 'especes');
+        $this->assertConsistent();
+    }
+
+    public function testExistingSuppliersStopTheUpgradeWithoutChangingAnything(): void
+    {
+        self::$db->pdo()->exec(file_get_contents(BASE_PATH . '/tests/fixtures/tables_intermediaires.sql'));
+        self::$db->pdo()->exec("INSERT INTO fournisseurs (nom, telephone) VALUES (N'Laborex', '620')");
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(BASE_PATH . '/bin/migrate.php') . ' 2>&1', $output, $code);
+        self::assertSame(1, $code);
+        self::assertStringContainsString('fournisseurs existante', implode("\n", $output));
+        self::assertSame('Laborex', self::$db->value('SELECT nom FROM fournisseurs'));
+        self::assertSame('ancien', self::$db->value('SELECT nom_utilisateur FROM utilisateurs'));
+    }
 }
