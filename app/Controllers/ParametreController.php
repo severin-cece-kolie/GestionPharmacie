@@ -43,11 +43,11 @@ final class ParametreController extends Controller
                     $this->settings->save($clean);
                     $this->audit->log('parametres.modification', 'parametres', null, Audit::diff($before, $clean));
                 });
-                $this->redirect(url('parametres'), 'Paramètres enregistrés.');
+                $this->redirect(url('parametres'), 'Informations enregistrées.');
             }
             http_response_code(422);
             $errors = $validator->errors;
         }
-        $this->render('parametres', 'Paramètres', ['values' => $values, 'errors' => $errors, 'clients' => $clients]);
+        $this->render('parametres', 'Ma pharmacie', ['values' => $values, 'errors' => $errors, 'clients' => $clients]);
     }
 }

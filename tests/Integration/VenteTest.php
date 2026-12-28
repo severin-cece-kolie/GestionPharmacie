@@ -7,6 +7,7 @@ namespace Tests\Integration;
 use App\Core\BusinessException;
 use App\Core\Clock;
 use App\Models\Rapport;
+use App\Models\Vente;
 use Tests\DbTestCase;
 
 final class VenteTest extends DbTestCase
@@ -105,6 +106,30 @@ final class VenteTest extends DbTestCase
         self::assertSame(9, $this->quantity($p), 'Seuls les 2 articles non rendus reviennent');
         self::assertEquals(0, $this->sale($id)['montant_paye']);
         $this->assertConsistent();
+    }
+
+    /** Les calculs en un seul passage (accueil, filtres, rapports) donnent les chiffres de vue_ventes. */
+    public function testFastTotalsMatchTheSalesView(): void
+    {
+        $p = $this->product('1000.00', 50);
+        $this->sales()->create($this->clientId, [$p => 2], 200000, 'especes');
+        $this->sales()->create($this->clientId, [$p => 3], 0, 'especes');
+        $partial = $this->sales()->create($this->clientId, [$p => 4], 100000, 'especes');
+        $this->sales()->returnItems($partial, [(int) self::$db->value('SELECT id FROM vente_medicaments WHERE vente_id = ?', [$partial]) => 1], true, 'Trop', 'especes');
+        $this->sales()->cancel($this->sales()->create($this->clientId, [$p => 1], 0, 'especes'), 'Erreur', 'especes');
+        $sales = new Vente(self::$db);
+        $view = static fn (string $what, string $where) => self::$db->value("SELECT {$what} FROM vue_ventes WHERE {$where}");
+        foreach (['payee' => "= 'payee'", 'partielle' => "= 'partielle'", 'impayee' => "= 'impayee'", 'annulee' => "= 'annulee'", 'a_encaisser' => "IN ('partielle', 'impayee')"] as $state => $condition) {
+            self::assertGreaterThan(0, $sales->search(['etat' => $state], 1)['total']);
+            self::assertEquals($view('COUNT(*)', "etat {$condition}"), $sales->search(['etat' => $state], 1)['total'], $state);
+        }
+        self::assertEquals([$view('COUNT(*)', 'reste > 0'), $view('SUM(reste)', 'reste > 0')], array_values($sales->debts()));
+        $report = new Rapport(self::$db);
+        $summary = $report->summary('2000-01-01', Clock::today());
+        self::assertEquals($view('SUM(total_net)', "statut = 'validee'"), $summary['ca'] / 100);
+        self::assertEquals($view('SUM(total_retours)', "statut = 'validee'"), $summary['retours'] / 100);
+        self::assertEquals($view('SUM(reste)', "statut = 'validee'"), $summary['reste'] / 100);
+        self::assertEquals($summary['ca'] / 100, array_sum(array_column($report->bySeller('2000-01-01', Clock::today()), 'ca')));
     }
 
     public function testReturnRejectsLineOfAnotherSale(): void

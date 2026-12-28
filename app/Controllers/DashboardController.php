@@ -9,6 +9,7 @@ use App\Core\Request;
 use App\Models\Lot;
 use App\Models\Medicament;
 use App\Models\Rapport;
+use App\Models\Vente;
 use App\Services\Audit;
 
 final class DashboardController extends Controller
@@ -17,6 +18,7 @@ final class DashboardController extends Controller
         private readonly Rapport $rapport,
         private readonly Medicament $medicaments,
         private readonly Lot $lots,
+        private readonly Vente $sales,
         private readonly Audit $audit
     ) {
     }
@@ -39,8 +41,9 @@ final class DashboardController extends Controller
             'top' => $money ? $this->rapport->topProducts(5) : null,
             'timeline' => $user->can('medicaments.voir') ? $this->lots->expiryTimeline() : null,
             'low' => $user->can('medicaments.voir') ? $this->medicaments->lowStock(6) : null,
+            'debts' => $user->can('ventes.voir') ? $this->sales->debts() : null,
             'lowCount' => $user->can('medicaments.voir') ? $this->medicaments->countLowStock() : 0,
         ];
-        $this->render('dashboard', 'Tableau de bord', $data);
+        $this->render('dashboard', 'Accueil', $data);
     }
 }

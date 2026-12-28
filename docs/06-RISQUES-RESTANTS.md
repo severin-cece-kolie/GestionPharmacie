@@ -9,6 +9,7 @@
 | Ancienne et nouvelle versions utilisées en même temps | Stock différent de la somme des lots | Retirer l'ancienne version |
 | Ventes déjà payées au-delà de leur total | Recettes historiques surévaluées | `php bin/check-integrity.php`, puis décision humaine |
 | HTTP sans chiffrement sur le réseau | Mots de passe interceptables | HTTPS |
+| Mise en ligne sur Internet | Exposition à des attaques permanentes | HTTPS avec `APP_HTTPS=true`, racine du site sur `public/`, SQL Server jamais joignable depuis Internet, hébergeur qui propose PHP **et** SQL Server |
 | Absence de sauvegarde automatique dans l'application | Perte de données | Tâche planifiée et essai de restauration |
 
 ## Limites fonctionnelles

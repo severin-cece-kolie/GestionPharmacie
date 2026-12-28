@@ -7,15 +7,15 @@ return [
         'medicaments.gerer' => 'Ajouter et modifier les médicaments',
         'medicaments.supprimer' => 'Supprimer un médicament jamais vendu',
         'categories.gerer' => 'Gérer les catégories',
-        'stocks.voir' => 'Voir les lots et les mouvements',
-        'stocks.ajuster' => 'Ajuster un lot (inventaire, perte)',
+        'stocks.voir' => 'Voir les lots, les entrées et les sorties',
+        'stocks.ajuster' => 'Corriger un lot (inventaire, perte)',
     ],
-    'Achats' => [
+    'Livraisons' => [
         'fournisseurs.voir' => 'Voir les fournisseurs',
         'fournisseurs.gerer' => 'Gérer les fournisseurs',
-        'achats.voir' => 'Voir les achats',
-        'achats.creer' => 'Enregistrer un achat',
-        'achats.annuler' => 'Annuler un achat',
+        'achats.voir' => 'Voir les livraisons',
+        'achats.creer' => 'Recevoir une livraison',
+        'achats.annuler' => 'Annuler une livraison',
     ],
     'Ventes et caisse' => [
         'clients.voir' => 'Voir les clients',
@@ -25,7 +25,7 @@ return [
         'ventes.creer' => 'Enregistrer une vente',
         'ventes.encaisser' => 'Encaisser un reste à payer',
         'ventes.annuler' => 'Annuler une vente',
-        'retours.creer' => 'Enregistrer un retour et rembourser',
+        'retours.creer' => 'Reprendre un article et rembourser',
     ],
     'Gestion' => [
         'depenses.voir' => 'Voir les dépenses',
@@ -33,8 +33,8 @@ return [
         'rapports.voir' => 'Voir les rapports et les montants globaux',
         'employes.voir' => 'Voir les employés',
         'employes.gerer' => 'Gérer les employés',
-        'utilisateurs.gerer' => 'Gérer les comptes utilisateurs',
-        'parametres.gerer' => 'Modifier les paramètres',
-        'audit.voir' => "Consulter le journal d'audit",
+        'utilisateurs.gerer' => 'Gérer les comptes',
+        'parametres.gerer' => 'Modifier les informations de la pharmacie',
+        'audit.voir' => "Voir l'historique des actions",
     ],
 ];

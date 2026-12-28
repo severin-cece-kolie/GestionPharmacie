@@ -9,6 +9,9 @@ use App\Core\Request;
 
 final class AuditController extends Controller
 {
+    /** Mots de l'ecran dont le code enregistre est different. */
+    private const CODES = ['livraison' => 'achat', 'compte' => 'utilisateur', 'correction' => 'ajustement', 'ajout' => 'creation'];
+
     public function __construct(private readonly Db $db)
     {
     }
@@ -20,9 +23,9 @@ final class AuditController extends Controller
         $params = [];
         if ($keyword !== '') {
             $where = "(a.action LIKE ? ESCAPE '\\' OR a.identifiant LIKE ? ESCAPE '\\')";
-            $params = [Db::like($keyword), Db::like($keyword)];
+            $params = [Db::like(self::CODES[mb_strtolower($keyword)] ?? $keyword), Db::like($keyword)];
         }
-        $this->render('audit', "Journal d'audit", [
+        $this->render('audit', 'Historique des actions', [
             'list' => $this->db->paginate('a.*, u.nom AS utilisateur', 'audit_log a LEFT JOIN utilisateurs u ON u.id = a.utilisateur_id', $where, $params, 'a.id DESC', $request->pageNumber(), 30),
             'keyword' => $keyword,
         ]);

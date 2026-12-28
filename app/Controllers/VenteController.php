@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\BusinessException;
+use App\Core\Clock;
 use App\Core\HttpException;
 use App\Core\Money;
 use App\Core\Request;
@@ -124,7 +125,7 @@ final class VenteController extends Controller
             http_response_code(422);
             $errors = $validator->errors;
         }
-        $this->render('ventes/regler', 'Régler le reste', ['sale' => $sale, 'values' => $values, 'errors' => $errors]);
+        $this->render('ventes/regler', 'Encaisser le reste', ['sale' => $sale, 'values' => $values, 'errors' => $errors]);
     }
 
     public function returnItems(Request $request): void
@@ -161,7 +162,7 @@ final class VenteController extends Controller
             http_response_code(422);
             $errors = $validator->errors;
         }
-        $this->render('ventes/retour', 'Enregistrer un retour', [
+        $this->render('ventes/retour', 'Reprendre un article', [
             'sale' => $sale, 'lines' => $this->ventes->lines((int) $sale['id']), 'values' => $values, 'quantities' => $quantities, 'errors' => $errors,
         ]);
     }
@@ -219,6 +220,7 @@ final class VenteController extends Controller
             'prix' => Money::cents($row['prix']),
             'stock' => (int) $row['stock'],
             'expiration' => formatDateValue($row['expiration']),
+            'bientot' => $row['expiration'] <= Clock::inDays(30),
         ];
     }
 }

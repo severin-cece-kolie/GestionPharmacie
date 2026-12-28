@@ -12,6 +12,6 @@ final class Fournisseur extends Model
 
     public function deletionBlocker(int $id): ?string
     {
-        return $this->exists('achats', 'fournisseur_id', $id) ? 'Ce fournisseur est lié à des achats. Archivez-le plutôt que de le supprimer.' : null;
+        return $this->exists('achats', 'fournisseur_id', $id) ? 'Ce fournisseur est lié à des livraisons. Archivez-le plutôt que de le supprimer.' : null;
     }
 }

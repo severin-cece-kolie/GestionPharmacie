@@ -15,6 +15,29 @@ final class Rapport
     {
     }
 
+    /**
+     * Ventes validees d'une periode avec leurs totaux, calcules en un seul passage.
+     * Memes chiffres que vue_ventes, qui calcule vente par vente : rapide pour une page de liste, lente pour une annee.
+     */
+    private const VENTES = '(
+        SELECT v.id, v.date_vente, v.utilisateur_id, x.total_retours, x.total_brut - x.total_retours AS total_net,
+               CASE WHEN x.total_brut - x.total_retours <= x.montant_paye THEN 0 ELSE x.total_brut - x.total_retours - x.montant_paye END AS reste
+        FROM (
+            SELECT v.id, v.montant_paye,
+                   ISNULL(SUM(CAST(vm.quantite AS DECIMAL(18,0)) * vm.prix_unitaire), 0) AS total_brut,
+                   ISNULL(SUM(ISNULL(r.quantite, 0) * vm.prix_unitaire), 0) AS total_retours
+            FROM ventes v
+            LEFT JOIN vente_medicaments vm ON vm.vente_id = v.id
+            LEFT JOIN (SELECT vente_medicament_id, CAST(SUM(quantite) AS DECIMAL(18,0)) AS quantite FROM retour_lignes GROUP BY vente_medicament_id) r
+                ON r.vente_medicament_id = vm.id
+            WHERE v.statut = \'validee\' AND v.date_vente >= ? AND v.date_vente < DATEADD(DAY, 1, CAST(? AS DATETIME))
+            GROUP BY v.id, v.montant_paye
+        ) x INNER JOIN ventes v ON v.id = x.id
+    )';
+
+    /** Un jour ou dix ans : SQL Server adapte son plan a la periode demandee au lieu de reprendre le precedent. */
+    private const PLAN = ' OPTION (RECOMPILE)';
+
     public function count(string $table): int
     {
         return (int) $this->db->value(match ($table) {
@@ -39,7 +62,7 @@ final class Rapport
         $range = [$from . 'T00:00:00', $to . 'T00:00:00'];
         $sales = $this->db->one(
             "SELECT COUNT(*) AS nombre, ISNULL(SUM(total_net), 0) AS ca, ISNULL(SUM(reste), 0) AS reste, ISNULL(SUM(total_retours), 0) AS retours
-             FROM vue_ventes WHERE statut = 'validee' AND date_vente >= ? AND date_vente < DATEADD(DAY, 1, CAST(? AS DATETIME))",
+             FROM " . self::VENTES . ' v' . self::PLAN,
             $range
         );
         $margin = $this->db->one(
@@ -49,7 +72,7 @@ final class Rapport
              INNER JOIN vente_medicaments vm ON vm.id = x.vente_medicament_id
              INNER JOIN ventes v ON v.id = vm.vente_id
              WHERE x.prix_achat IS NOT NULL AND v.statut = 'validee'
-               AND v.date_vente >= ? AND v.date_vente < DATEADD(DAY, 1, CAST(? AS DATETIME))",
+               AND v.date_vente >= ? AND v.date_vente < DATEADD(DAY, 1, CAST(? AS DATETIME))" . self::PLAN,
             $range
         );
         $cash = $this->db->value(
@@ -82,9 +105,8 @@ final class Rapport
     public function daily(string $from, string $to): array
     {
         $rows = $this->db->all(
-            "SELECT CONVERT(CHAR(10), date_vente, 23) AS jour, SUM(total_net) AS ca, COUNT(*) AS ventes FROM vue_ventes
-             WHERE statut = 'validee' AND date_vente >= ? AND date_vente < DATEADD(DAY, 1, CAST(? AS DATETIME))
-             GROUP BY CONVERT(CHAR(10), date_vente, 23)",
+            "SELECT CONVERT(CHAR(10), date_vente, 23) AS jour, SUM(total_net) AS ca, COUNT(*) AS ventes FROM " . self::VENTES . " v
+             GROUP BY CONVERT(CHAR(10), date_vente, 23)" . self::PLAN,
             [$from . 'T00:00:00', $to . 'T00:00:00']
         );
         $byDay = array_column($rows, null, 'jour');
@@ -105,10 +127,10 @@ final class Rapport
              FROM vente_medicaments vm
              INNER JOIN ventes v ON v.id = vm.vente_id AND v.statut = 'validee'
              INNER JOIN medicaments m ON m.id = vm.medicament_id
-             OUTER APPLY (SELECT SUM(quantite) AS q FROM retour_lignes WHERE vente_medicament_id = vm.id) r
+             LEFT JOIN (SELECT vente_medicament_id, SUM(quantite) AS q FROM retour_lignes GROUP BY vente_medicament_id) r ON r.vente_medicament_id = vm.id
              WHERE 1 = 1 {$period}
              GROUP BY m.id, m.nom HAVING SUM(vm.quantite - ISNULL(r.q, 0)) > 0
-             ORDER BY total_vendu DESC, m.nom",
+             ORDER BY total_vendu DESC, m.nom" . self::PLAN,
             $from !== null ? [$from . 'T00:00:00', $to . 'T00:00:00'] : []
         );
     }
@@ -117,9 +139,8 @@ final class Rapport
     {
         return $this->db->all(
             "SELECT ISNULL(u.nom, N'Avant la gestion des comptes') AS vendeur, COUNT(*) AS ventes, SUM(v.total_net) AS ca
-             FROM vue_ventes v LEFT JOIN utilisateurs u ON u.id = v.utilisateur_id
-             WHERE v.statut = 'validee' AND v.date_vente >= ? AND v.date_vente < DATEADD(DAY, 1, CAST(? AS DATETIME))
-             GROUP BY u.id, u.nom ORDER BY ca DESC",
+             FROM " . self::VENTES . " v LEFT JOIN utilisateurs u ON u.id = v.utilisateur_id
+             GROUP BY u.id, u.nom ORDER BY ca DESC" . self::PLAN,
             [$from . 'T00:00:00', $to . 'T00:00:00']
         );
     }

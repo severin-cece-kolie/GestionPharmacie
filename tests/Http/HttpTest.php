@@ -142,6 +142,19 @@ final class HttpTest extends DbTestCase
         self::assertSame('annulee', $this->sale($id)['statut']);
     }
 
+    public function testClientCanBeAddedFromTheTill(): void
+    {
+        $this->login('caissier');
+        $answer = $this->post('page=clients&action=rapide', ['nom' => 'Aïcha <b>', 'telephone' => '622000111']);
+        $client = json_decode($answer['body'], true, 3, JSON_THROW_ON_ERROR);
+        self::assertSame([200, 'Aïcha <b> (622000111)'], [$answer['status'], $client['nom']]);
+        self::assertSame('Aïcha <b>', self::$db->value('SELECT nom FROM clients WHERE id = ?', [$client['id']]));
+        $refused = $this->post('page=clients&action=rapide', ['nom' => '', 'telephone' => '1']);
+        self::assertSame(422, $refused['status']);
+        self::assertNotEmpty(json_decode($refused['body'], true)['erreur']);
+        self::assertSame(403, $this->request('page=clients&action=rapide', ['nom' => 'X', 'telephone' => '1'])['status']);
+    }
+
     public function testBrowserCannotImposePrice(): void
     {
         $this->login('caissier');

@@ -2,13 +2,13 @@
 
 Exécutés le 28 décembre 2026 sous Linux, avec PHP 8.3 et un vrai SQL Server 2022. Aucune donnée réelle de la pharmacie n'a été utilisée.
 
-## 1. Tests automatiques : 63 réussis sur 63
+## 1. Tests automatiques : 65 réussis sur 65
 
 | Suite | Tests | Vérifications | Couvre |
 |---|---|---|---|
-| `unitaires` | 27 | 210 | Montants, validation, droits déclarés sur chaque route, mots de passe, CSV, masquage des secrets |
-| `integration` | 25 | 108 | Mise à niveau d'une base d'origine et d'une base contenant déjà des tables de même nom, ventes, retours, annulations, bénéfice, stock, achats, comptes, concurrence |
-| `http` | 11 | 231 | Application complète par HTTP : accès anonyme, matrice rôle × adresse, CSRF, injection, XSS, prix falsifié, sessions, erreurs |
+| `unitaires` | 27 | 212 | Montants, validation, droits déclarés sur chaque route, mots de passe, CSV, masquage des secrets |
+| `integration` | 26 | 123 | Mise à niveau d'une base d'origine et d'une base contenant déjà des tables de même nom, ventes, retours, annulations, bénéfice, stock, achats, comptes, concurrence |
+| `http` | 12 | 239 | Application complète par HTTP : accès anonyme, matrice rôle × adresse, CSRF, injection, XSS, prix falsifié, sessions, erreurs |
 
 Résultats marquants :
 
@@ -37,12 +37,27 @@ Sans ces variables, seuls les tests unitaires s'exécutent. Les suites peuvent t
 | Parcours complet dans Chromium : connexion, catégorie, fournisseur, médicaments, achat, 3 ventes, dépense, retour, annulation, facture PDF | Réussi, aucune erreur JavaScript ni réponse en erreur |
 | Ce parcours avec le compte SQL réduit et des connexions SQL en français (défaut E3) | Réussi |
 | `DELETE` dans le journal d'audit et `DROP TABLE` avec le compte de l'application | Refusés par SQL Server |
-| Largeurs 1360, 820 et 390 px | Aucun débordement horizontal sur les pages visitées |
+| Nouvelle interface : 26 pages à 320, 390, 768, 844 (téléphone couché), 1024, 1360, 1440 et 1920 px | Aucun débordement horizontal, aucune erreur JavaScript |
+| Vente complète au doigt sur téléphone simulé (Pixel 7) et sur ordinateur : panier, nouveau client, paiement total, partiel et différé, monnaie à rendre | Réussi |
+| Compression et mise en cache sous Apache | CSS 8 Ko, JavaScript 6 Ko, icônes 7 Ko transférés, gardés un an par le navigateur |
 | Apache dans un sous-dossier, comme XAMPP : 23 adresses internes (`.env`, `.git`, code, SQL, journaux…) | 403 partout |
 | Même contrôle sans `mod_rewrite`, sur les fichiers les plus sensibles | 403 |
 | `APP_HTTPS=true` | Cookie `Secure` et HSTS envoyés (sans vrai certificat) |
 | Syntaxe et tests unitaires sous PHP 8.1 | Réussi |
 | Cohérence de la base après le parcours (`bin/check-integrity.php`) | 5 contrôles sur 5 |
+
+### Vitesse avec 100 000 ventes, 2 000 médicaments et 3 000 clients
+
+Mesures sur une base jetable, seconde visite de chaque page, serveur PHP local.
+
+| Page | Avant | Après |
+|---|---|---|
+| Accueil | 1,7 s | 0,4 à 0,5 s |
+| Ventes, « Reste à encaisser » | 1,3 s | 0,2 s |
+| Rapports sur un an | 3,6 s | 0,8 s |
+| Caisse et listes | moins de 0,05 s | inchangé |
+
+Les chiffres affichés par les anciennes et les nouvelles requêtes ont été comparés : identiques. Un test automatique refait cette comparaison sur un petit jeu de ventes.
 
 ## 3. Défauts de la nouvelle version trouvés par ces tests, puis corrigés
 
@@ -57,4 +72,5 @@ Sans ces variables, seuls les tests unitaires s'exécutent. Les suites peuvent t
 - Tests de base de données sous PHP 8.1 (syntaxe et tests unitaires seulement).
 - Firefox et Safari ; imprimantes de caisse.
 - **Votre base réelle** : la mise à niveau a été essayée sur une base créée et remplie par l'ancienne application, pas sur la vôtre. Essayez-la d'abord sur une copie.
-- Charge durable et très gros volumes ; test d'intrusion par un tiers.
+- Vrais téléphones et tablettes (largeurs simulées dans Chromium). Le CSS utilise `:has()` : navigateurs de 2023 ou plus récents.
+- Nombreux utilisateurs en même temps pendant une longue durée ; test d'intrusion par un tiers.

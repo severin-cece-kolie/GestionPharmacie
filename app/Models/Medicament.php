@@ -55,7 +55,7 @@ final class Medicament extends Model
     }
 
     /** Recherche de la caisse : produits vendables seulement. */
-    public function sellable(string $keyword, int $limit = 12): array
+    public function sellable(string $keyword, int $limit = 24): array
     {
         [$from, $dates] = $this->withLots(0);
         return $this->db->all(

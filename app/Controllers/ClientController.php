@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Db;
 use App\Core\Form;
+use App\Core\Request;
 use App\Core\Validator;
 use App\Models\Client;
 use App\Services\Audit;
@@ -32,6 +33,25 @@ final class ClientController extends RessourceController
             'Dernière vente' => static fn (array $r): string => h(formatDateTimeValue($r['derniere_vente'])),
             'Reste dû' => static fn (array $r): string => (float) $r['du'] > 0 ? badge(formatMoney($r['du']), 'warning') : '–',
         ];
+    }
+
+    /** Ajout depuis la caisse, sans quitter la vente en cours. Repond en JSON. */
+    public function quickCreate(Request $request): void
+    {
+        header('Content-Type: application/json; charset=UTF-8');
+        $validator = new Validator($request->only(...$this->fields()));
+        $this->validate($validator);
+        if (!$validator->ok()) {
+            http_response_code(422);
+            echo json_encode(['erreur' => implode(' ', $validator->errors)], JSON_THROW_ON_ERROR);
+            return;
+        }
+        $id = $this->db->transaction(function () use ($validator): int {
+            $id = $this->model->create($validator->clean);
+            $this->audit->log('client.creation', 'client', $id, $validator->clean);
+            return $id;
+        });
+        echo json_encode(['id' => $id, 'nom' => $validator->clean['nom'] . ' (' . $validator->clean['telephone'] . ')'], JSON_THROW_ON_ERROR);
     }
 
     protected function fields(): array

@@ -13,8 +13,8 @@ $add = $user->can($meta['manage']) ? '<a class="btn btn-primary" href="' . h(url
     <tbody><?php foreach ($list['items'] as $row): ?><tr>
       <?php foreach ($columns as $cell): ?><td><?= $cell($row) ?></td><?php endforeach ?>
       <td><div class="row-actions">
-        <?php if ($user->can($meta['manage'])): ?><a class="btn btn-icon" href="<?= h(url($meta['page'], ['action' => 'edit', 'id' => $row['id']])) ?>" aria-label="Modifier <?= h($row['nom']) ?>" title="Modifier"><?= icon('pencil-square') ?></a><?php endif ?>
-        <?php if ($user->can($meta['delete'])): ?><form method="post" action="<?= h(url($meta['page'], ['action' => 'delete', 'id' => $row['id']])) ?>" data-confirm="Supprimer « <?= h($row['nom']) ?> » ?" data-confirm-label="Supprimer"><?= csrfField() ?><button class="btn btn-icon danger" aria-label="Supprimer <?= h($row['nom']) ?>" title="Supprimer"><?= icon('trash') ?></button></form><?php endif ?>
+        <?php if ($user->can($meta['manage'])): ?><a class="btn btn-row" href="<?= h(url($meta['page'], ['action' => 'edit', 'id' => $row['id']])) ?>" aria-label="Modifier <?= h($row['nom']) ?>"><?= icon('pencil-square') ?>Modifier</a><?php endif ?>
+        <?php if ($user->can($meta['delete'])): ?><form method="post" action="<?= h(url($meta['page'], ['action' => 'delete', 'id' => $row['id']])) ?>" data-confirm="Supprimer « <?= h($row['nom']) ?> » ?" data-confirm-label="Supprimer"><?= csrfField() ?><button class="btn btn-row danger" aria-label="Supprimer <?= h($row['nom']) ?>"><?= icon('trash') ?>Supprimer</button></form><?php endif ?>
       </div></td></tr><?php endforeach ?></tbody>
   </table></div>
   <?= View::partial('composants/pagination', ['list' => $list]) ?>

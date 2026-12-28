@@ -29,13 +29,13 @@ final class AchatController extends Controller
     public function index(Request $request): void
     {
         $keyword = $request->query('q');
-        $this->render('achats/index', 'Achats', ['list' => $this->achats->paginate($keyword, $request->pageNumber()), 'keyword' => $keyword]);
+        $this->render('achats/index', 'Livraisons', ['list' => $this->achats->paginate($keyword, $request->pageNumber()), 'keyword' => $keyword]);
     }
 
     public function show(Request $request): void
     {
-        $purchase = $this->achats->find($request->id()) ?? throw HttpException::notFound('Achat introuvable.');
-        $this->render('achats/show', 'Achat n° ' . $purchase['id'], ['purchase' => $purchase, 'lines' => $this->achats->lines((int) $purchase['id'])]);
+        $purchase = $this->achats->find($request->id()) ?? throw HttpException::notFound('Livraison introuvable.');
+        $this->render('achats/show', 'Livraison n° ' . $purchase['id'], ['purchase' => $purchase, 'lines' => $this->achats->lines((int) $purchase['id'])]);
     }
 
     public function create(Request $request): void
@@ -50,7 +50,7 @@ final class AchatController extends Controller
             $validator = (new Validator($values))
                 ->choice('fournisseur_id', 'Fournisseur', $suppliers)
                 ->text('numero_facture', 'Numéro de facture', 60, false)
-                ->date('date_achat', "Date d'achat", true, Clock::today());
+                ->date('date_achat', 'Date de la livraison', true, Clock::today());
             $rows = [];
             $lines = [];
             foreach (array_slice(array_values($request->list('lignes')), 0, 200) as $raw) {
@@ -84,7 +84,7 @@ final class AchatController extends Controller
                         'numero_facture' => $validator->clean['numero_facture'],
                         'date_achat' => $validator->clean['date_achat'],
                     ], $lines, self::token($values['jeton']));
-                    $this->redirect(url('achats', ['action' => 'show', 'id' => $id]), 'Achat enregistré. Le stock est à jour.');
+                    $this->redirect(url('achats', ['action' => 'show', 'id' => $id]), 'Livraison enregistrée. Le stock est à jour.');
                 } catch (BusinessException $exception) {
                     $validator->fail('lignes', $exception->getMessage());
                 }
@@ -92,7 +92,7 @@ final class AchatController extends Controller
             http_response_code(422);
             $errors = $validator->errors;
         }
-        $this->render('achats/create', 'Enregistrer un achat', ['values' => $values, 'rows' => $rows, 'errors' => $errors, 'products' => $products, 'suppliers' => $suppliers]);
+        $this->render('achats/create', 'Recevoir une livraison', ['values' => $values, 'rows' => $rows, 'errors' => $errors, 'products' => $products, 'suppliers' => $suppliers]);
     }
 
     public function cancel(Request $request): void
@@ -108,6 +108,6 @@ final class AchatController extends Controller
         } catch (BusinessException $exception) {
             $this->redirect($show, $exception->getMessage(), 'danger');
         }
-        $this->redirect($show, 'Achat annulé. Les quantités ont été retirées du stock.');
+        $this->redirect($show, 'Livraison annulée. Les quantités ont été retirées du stock.');
     }
 }

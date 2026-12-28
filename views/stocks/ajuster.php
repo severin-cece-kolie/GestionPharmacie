@@ -6,7 +6,7 @@
     <div class="field-row"><?= $form->input('quantite', 'Quantité réelle', 'number', ['required' => true, 'min' => 0], 'Ce qu\'il reste vraiment en rayon.') ?>
     <?= $form->input('date_expiration', "Date d'expiration", 'date', ['required' => true]) ?></div>
     <?= $form->select('type', 'Raison', $types, ['required' => true], 'Choisir') ?>
-    <?= $form->input('motif', 'Motif', 'text', ['required' => true, 'maxlength' => 255], "Conservé dans l'historique du lot.") ?>
-    <div class="form-actions"><button class="btn btn-primary" type="submit">Ajuster le lot</button><a class="btn" href="<?= h(url('stocks')) ?>">Annuler</a></div>
+    <?= $form->input('motif', 'Explication', 'text', ['required' => true, 'maxlength' => 255], "Conservé dans l'historique du lot.") ?>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Enregistrer la correction</button><a class="btn" href="<?= h(url('stocks')) ?>">Annuler</a></div>
   </form>
 </section>

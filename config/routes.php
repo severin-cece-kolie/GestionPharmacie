@@ -36,6 +36,7 @@ return [
         'create' => ['GET|POST', C\ClientController::class, 'create', 'clients.gerer'],
         'edit' => ['GET|POST', C\ClientController::class, 'edit', 'clients.gerer'],
         'delete' => ['POST', C\ClientController::class, 'delete', 'clients.supprimer'],
+        'rapide' => ['POST', C\ClientController::class, 'quickCreate', 'clients.gerer'],
     ],
     'employes' => [
         'index' => ['GET', C\EmployeController::class, 'index', 'employes.voir'],

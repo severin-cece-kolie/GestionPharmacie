@@ -12,7 +12,7 @@ final class Vente extends Model
 
     public const ETATS = [
         'payee' => ['Payée', 'success'],
-        'partielle' => ['Partielle', 'warning'],
+        'partielle' => ['Payée en partie', 'warning'],
         'impayee' => ['Non payée', 'danger'],
         'annulee' => ['Annulée', 'neutral'],
     ];
@@ -23,6 +23,18 @@ final class Vente extends Model
         'cheque' => 'Chèque',
         'virement' => 'Virement',
     ];
+
+    /** Ventes pas encore payees en entier, trouvees en un seul passage (vue_ventes les calculerait une par une). */
+    private const DETTES = "(
+        SELECT v.id, SUM((vm.quantite - ISNULL(r.quantite, 0)) * vm.prix_unitaire) - v.montant_paye AS reste
+        FROM ventes v
+        INNER JOIN vente_medicaments vm ON vm.vente_id = v.id
+        LEFT JOIN (SELECT vente_medicament_id, CAST(SUM(quantite) AS DECIMAL(18,0)) AS quantite FROM retour_lignes GROUP BY vente_medicament_id) r
+            ON r.vente_medicament_id = vm.id
+        WHERE v.statut <> 'annulee'
+        GROUP BY v.id, v.montant_paye
+        HAVING SUM((vm.quantite - ISNULL(r.quantite, 0)) * vm.prix_unitaire) > v.montant_paye
+    )";
 
     public static function modeLabel(string $mode): string
     {
@@ -59,9 +71,16 @@ final class Vente extends Model
             }
             $where[] = "({$condition})";
         }
-        if (isset(self::ETATS[$filters['etat'] ?? ''])) {
-            $where[] = 'v.etat = ?';
-            $params[] = $filters['etat'];
+        $unpaid = 'SELECT d.id FROM ' . self::DETTES . ' d';
+        $state = [
+            'a_encaisser' => "v.id IN ({$unpaid})",
+            'partielle' => "v.montant_paye > 0 AND v.id IN ({$unpaid})",
+            'impayee' => "v.montant_paye <= 0 AND v.id IN ({$unpaid})",
+            'payee' => "v.statut <> 'annulee' AND v.id NOT IN ({$unpaid})",
+            'annulee' => "v.statut = 'annulee'",
+        ][$filters['etat'] ?? ''] ?? null;
+        if ($state !== null) {
+            $where[] = $state;
         }
         if (($filters['du'] ?? '') !== '') {
             $where[] = 'v.date_vente >= ?';
@@ -79,6 +98,12 @@ final class Vente extends Model
             'v.date_vente DESC, v.id DESC',
             $page
         );
+    }
+
+    /** @return array{nombre:int|string,total:string} ventes pas encore payees en entier */
+    public function debts(): array
+    {
+        return $this->db->one('SELECT COUNT(*) AS nombre, ISNULL(SUM(d.reste), 0) AS total FROM ' . self::DETTES . ' d');
     }
 
     public function lines(int $id): array

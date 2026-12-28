@@ -4,5 +4,5 @@
   <td><input type="date" name="lignes[<?= h($i) ?>][date_expiration]" value="<?= h($row['date_expiration'] ?? '') ?>" aria-label="Expiration" required></td>
   <td><input type="number" name="lignes[<?= h($i) ?>][quantite]" value="<?= h($row['quantite'] ?? '') ?>" min="1" aria-label="Quantité" required></td>
   <td><input type="text" inputmode="decimal" name="lignes[<?= h($i) ?>][prix_achat]" value="<?= h($row['prix_achat'] ?? '') ?>" aria-label="Prix d'achat unitaire" required></td>
-  <td><button class="btn btn-icon danger" type="button" data-remove aria-label="Retirer la ligne"><?= icon('trash') ?></button></td>
+  <td><button class="btn btn-row danger" type="button" data-remove><?= icon('trash') ?>Retirer</button></td>
 </tr>

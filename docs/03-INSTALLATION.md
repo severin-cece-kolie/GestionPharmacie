@@ -116,9 +116,11 @@ Si d'autres postes que le serveur utilisent l'application, activez HTTPS : sans 
 
 ## 7. Première utilisation
 
-1. **Paramètres** : nom et coordonnées de la pharmacie, repris sur les factures.
-2. **Utilisateurs** : un compte par personne, jamais partagé. Le mot de passe provisoire est à changer à la première connexion.
+1. **Réglages > Ma pharmacie** : nom et coordonnées de la pharmacie, repris sur les factures.
+2. **Réglages > Comptes** : un compte par personne, jamais partagé. Le mot de passe provisoire est à changer à la première connexion.
 3. **Rôles et droits** : vérifiez les droits proposés.
+
+Chaque page a son bouton **Aide**. Les textes sont dans `config/aide.php`.
 
 ## 8. Exploitation
 

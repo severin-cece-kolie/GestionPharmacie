@@ -62,7 +62,7 @@ final class AchatService
         $this->db->transaction(function () use ($achatId, $motif): void {
             $status = $this->db->value('SELECT statut FROM achats WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE id = ?', [$achatId]);
             if ($status !== 'recu') {
-                throw new BusinessException($status === null ? 'Achat introuvable.' : 'Cet achat est déjà annulé.');
+                throw new BusinessException($status === null ? 'Livraison introuvable.' : 'Cette livraison est déjà annulée.');
             }
             $ids = array_column($this->db->all('SELECT medicament_id FROM achat_lignes WHERE achat_id = ?', [$achatId]), 'medicament_id');
             $products = $this->stock->lock(array_map(intval(...), $ids));

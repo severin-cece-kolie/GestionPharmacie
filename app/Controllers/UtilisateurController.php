@@ -25,7 +25,7 @@ final class UtilisateurController extends Controller
     public function index(Request $request): void
     {
         $keyword = $request->query('q');
-        $this->render('utilisateurs/index', 'Utilisateurs', ['list' => $this->users->paginate($keyword, $request->pageNumber()), 'keyword' => $keyword]);
+        $this->render('utilisateurs/index', 'Comptes', ['list' => $this->users->paginate($keyword, $request->pageNumber()), 'keyword' => $keyword]);
     }
 
     public function create(Request $request): void

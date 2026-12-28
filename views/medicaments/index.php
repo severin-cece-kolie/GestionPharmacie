@@ -21,9 +21,9 @@ $filtered = $filters['q'] !== '' || $filters['categorie'] || $filters['statut'] 
       <td><?= h((int) $row['quantite'] > 0 ? formatDateValue($row['date_expiration']) : '–') ?></td>
       <td><div class="badges"><?php foreach (Medicament::badges($row) as [$label, $tone]): ?><?= badge($label, $tone) ?><?php endforeach ?></div></td>
       <td><div class="row-actions">
-        <?php if ($user->can('stocks.voir')): ?><a class="btn btn-icon" href="<?= h(url('stocks', ['medicament' => $row['id']])) ?>" aria-label="Voir les lots de <?= h($row['nom']) ?>" title="Lots"><?= icon('box-seam') ?></a><?php endif ?>
-        <?php if ($user->can('medicaments.gerer')): ?><a class="btn btn-icon" href="<?= h(url('medicaments', ['action' => 'edit', 'id' => $row['id']])) ?>" aria-label="Modifier <?= h($row['nom']) ?>" title="Modifier"><?= icon('pencil-square') ?></a><?php endif ?>
-        <?php if ($user->can('medicaments.supprimer')): ?><form method="post" action="<?= h(url('medicaments', ['action' => 'delete', 'id' => $row['id']])) ?>" data-confirm="Supprimer « <?= h($row['nom']) ?> » et ses lots ?" data-confirm-label="Supprimer"><?= csrfField() ?><button class="btn btn-icon danger" aria-label="Supprimer <?= h($row['nom']) ?>" title="Supprimer"><?= icon('trash') ?></button></form><?php endif ?>
+        <?php if ($user->can('stocks.voir')): ?><a class="btn btn-row" href="<?= h(url('stocks', ['medicament' => $row['id']])) ?>" aria-label="Voir les lots de <?= h($row['nom']) ?>"><?= icon('box-seam') ?>Lots</a><?php endif ?>
+        <?php if ($user->can('medicaments.gerer')): ?><a class="btn btn-row" href="<?= h(url('medicaments', ['action' => 'edit', 'id' => $row['id']])) ?>" aria-label="Modifier <?= h($row['nom']) ?>"><?= icon('pencil-square') ?>Modifier</a><?php endif ?>
+        <?php if ($user->can('medicaments.supprimer')): ?><form method="post" action="<?= h(url('medicaments', ['action' => 'delete', 'id' => $row['id']])) ?>" data-confirm="Supprimer « <?= h($row['nom']) ?> » et ses lots ?" data-confirm-label="Supprimer"><?= csrfField() ?><button class="btn btn-row danger" aria-label="Supprimer <?= h($row['nom']) ?>"><?= icon('trash') ?>Supprimer</button></form><?php endif ?>
       </div></td></tr><?php endforeach ?></tbody>
   </table></div>
   <?= View::partial('composants/pagination', ['list' => $list]) ?>

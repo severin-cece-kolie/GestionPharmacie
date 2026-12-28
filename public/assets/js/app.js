@@ -6,35 +6,68 @@
   const store = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* ignore */ } };
 
   /* Menu et theme */
-  const small = matchMedia('(max-width: 999px)');
-  const toggle = $('[data-nav-toggle]');
+  const fold = $('[data-nav-toggle]'), drawer = $('[data-drawer]');
   function setMenu(open) {
     document.body.classList.toggle('nav-open', open);
-    if (toggle) toggle.setAttribute('aria-expanded', String(open));
+    if (drawer) drawer.setAttribute('aria-expanded', String(open));
+    if (open) $('.nav a').focus({ preventScroll: true });
   }
-  if (toggle) {
-    toggle.setAttribute('aria-expanded', String(!small.matches && root.dataset.nav !== 'compact'));
-    toggle.addEventListener('click', () => {
-      if (small.matches) { setMenu(!document.body.classList.contains('nav-open')); return; }
+  if (drawer) drawer.addEventListener('click', () => setMenu(!document.body.classList.contains('nav-open')));
+  if (fold) {
+    fold.setAttribute('aria-expanded', String(root.dataset.nav !== 'compact'));
+    fold.addEventListener('click', () => {
       const compact = root.dataset.nav !== 'compact';
       if (compact) root.dataset.nav = 'compact'; else delete root.dataset.nav;
-      toggle.setAttribute('aria-expanded', String(!compact));
+      fold.setAttribute('aria-expanded', String(!compact));
       store('gp-nav', compact ? 'compact' : 'large');
     });
   }
   document.addEventListener('click', (event) => {
-    if (document.body.classList.contains('nav-open') && !event.target.closest('.nav, [data-nav-toggle]')) setMenu(false);
+    if (document.body.classList.contains('nav-open') && !event.target.closest('.nav, [data-drawer]')) setMenu(false);
+    $$('.menu[open]').forEach((menu) => { if (!menu.contains(event.target)) menu.open = false; });
   });
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setMenu(false); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    setMenu(false); $$('.menu[open]').forEach((menu) => { menu.open = false; $('summary', menu).focus(); });
+  });
+  // Une liste de filtre s'applique des qu'on choisit.
+  $$('.filters select').forEach((select) => select.addEventListener('change', () => select.form.requestSubmit()));
   $$('[data-theme-toggle]').forEach((button) => button.addEventListener('click', () => {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     store('gp-theme', root.dataset.theme);
   }));
 
+  // Telephone : les filtres secondaires attendent derriere un bouton.
+  $$('.filters').forEach((form) => {
+    const extra = $$('label:not(.grow)', form);
+    if (!$('.grow', form) || !extra.length) return;
+    if (extra.some((label) => $('input, select', label).value)) { form.classList.add('open'); return; }
+    const more = document.createElement('button');
+    more.type = 'button'; more.className = 'btn more'; more.textContent = 'Plus de filtres';
+    more.addEventListener('click', () => { form.classList.add('open'); $('input, select', extra[0]).focus(); });
+    $('.grow', form).after(more);
+  });
+  // Mot de passe : verifier ce qu'on a tape.
+  $$('input[type=password]').forEach((input) => {
+    const wrap = document.createElement('span'), show = document.createElement('button');
+    wrap.className = 'reveal'; show.type = 'button'; show.textContent = 'Voir'; show.setAttribute('aria-label', 'Voir le mot de passe');
+    show.addEventListener('click', () => {
+      const hidden = input.type === 'password';
+      input.type = hidden ? 'text' : 'password'; show.textContent = hidden ? 'Cacher' : 'Voir';
+      show.setAttribute('aria-label', hidden ? 'Cacher le mot de passe' : 'Voir le mot de passe');
+    });
+    const focused = document.activeElement === input;
+    input.replaceWith(wrap); wrap.append(input, show); if (focused) input.focus();
+    input.form.addEventListener('submit', () => { input.type = 'password'; });
+  });
+
   /* Tableaux : intitules de colonne repris dans la vue mobile */
   function labelCells(table) {
     const heads = $$('thead th', table).map((th) => th.textContent.trim());
-    $$('tbody tr', table).forEach((tr) => Array.from(tr.children).forEach((td, i) => { td.dataset.label = heads[i] || ''; }));
+    $$('tbody tr', table).forEach((tr) => Array.from(tr.children).forEach((td, i) => {
+      td.dataset.label = heads[i] || '';
+      td.toggleAttribute('data-vide', td.textContent.trim() === '–');
+    }));
   }
   $$('table.cards').forEach(labelCells);
 
@@ -110,10 +143,11 @@
   /* Caisse */
   const pos = $('#caisse');
   if (pos) {
-    const search = $('#recherche'), results = $('#resultats'), body = $('#panier'), table = body.closest('table');
+    const search = $('#recherche'), results = $('#resultats'), basket = $('#panier');
     const paid = $('[name=montant_paye]', pos), given = $('#recu');
     const cart = new Map(JSON.parse(pos.dataset.panier).map((item) => [item.id, item]));
-    let paidTouched = paid.value !== '', timer = 0, controller = null;
+    const choice = (value) => $('[name=_choix][value=' + value + ']', pos), chosen = () => $('[name=_choix]:checked', pos).value;
+    let timer = 0, controller = null, shown = [];
 
     const node = (tag, attrs, ...children) => {
       const el = document.createElement(tag);
@@ -126,40 +160,50 @@
       const sum = total();
       $('#total').textContent = money(sum);
       $('[name=total_affiche]', pos).value = decimal(sum);
-      if (!paidTouched) paid.value = cart.size ? decimal(sum) : '';
-      const paidCents = parse(paid.value);
-      const due = $('#reste'), tooMuch = paidCents !== null && paidCents > sum;
-      paid.setCustomValidity(paidCents === null ? 'Saisissez un montant.' : tooMuch ? 'Le montant payé dépasse le total.' : '');
-      due.textContent = paidCents === null ? '' : tooMuch ? 'Le montant payé dépasse le total. Pour rendre la monnaie, utilisez « Somme reçue ».' : sum - paidCents > 0 ? 'Reste à payer : ' + money(sum - paidCents) : '';
+      const how = chosen();
+      if (how === 'tout') paid.value = decimal(sum); else if (how === 'rien') paid.value = '0';
+      const paidCents = parse(paid.value), tooMuch = paidCents !== null && paidCents > sum;
+      paid.setCustomValidity(paidCents === null ? 'Saisissez un montant.' : tooMuch ? 'Ce montant dépasse le total.' : '');
+      $('#montant').hidden = how !== 'partie'; $('#reglement').hidden = how === 'rien';
+      const cash = $('[name=mode]', pos).value === 'especes';
+      $('#monnaie-bloc').hidden = !cash;
+      $('#reste').textContent = paidCents === null || !cart.size ? '' : tooMuch ? 'Ce montant dépasse le total.' : sum > paidCents ? 'Le client devra encore ' + money(sum - paidCents) + '.' : '';
       const givenCents = parse(given.value);
-      $('#monnaie').textContent = givenCents === null || paidCents === null ? '' : givenCents >= paidCents ? 'À rendre : ' + money(givenCents - paidCents) : 'Il manque ' + money(paidCents - givenCents);
-      table.hidden = cart.size === 0; $('#panier-vide').hidden = cart.size > 0;
+      $('#monnaie').textContent = !cash || givenCents === null || paidCents === null ? '' : givenCents >= paidCents ? 'Rendez ' + money(givenCents - paidCents) : 'Il manque ' + money(paidCents - givenCents);
+      const count = Array.from(cart.values()).reduce((n, i) => n + i.quantite, 0);
+      $('#barre-articles').textContent = count ? count + (count > 1 ? ' articles' : ' article') : 'Panier vide';
+      $('#barre-total').textContent = money(sum);
+      $('#panier-vide').hidden = cart.size > 0;
       $('button[type=submit]', pos).disabled = cart.size === 0;
+      marks();
+    }
+    function marks() {
+      shown.forEach(({ item, badge }) => { const inCart = cart.get(item.id); badge.hidden = !inCart; badge.textContent = inCart ? '×' + inCart.quantite : ''; });
     }
     function setQuantity(item, value, input, line) {
       item.quantite = Math.max(1, Math.min(item.stock, parseInt(value, 10) || 1));
       input.value = item.quantite; line.textContent = money(item.prix * item.quantite); refresh();
     }
     function draw() {
-      body.replaceChildren(...Array.from(cart.values()).map((item) => {
-        const input = node('input', { type: 'number', name: 'quantites[' + item.id + ']', min: 1, max: item.stock, value: item.quantite, 'aria-label': 'Quantité de ' + item.nom });
-        const line = node('strong', {}, money(item.prix * item.quantite));
-        const minus = node('button', { type: 'button', 'aria-label': 'Retirer un' }, '−'), plus = node('button', { type: 'button', 'aria-label': 'Ajouter un' }, '+');
-        const remove = node('button', { type: 'button', class: 'btn', 'aria-label': 'Retirer ' + item.nom }, 'Retirer');
+      basket.replaceChildren(...Array.from(cart.values()).map((item) => {
+        const input = node('input', { type: 'number', name: 'quantites[' + item.id + ']', min: 1, max: item.stock, value: item.quantite, inputmode: 'numeric', 'aria-label': 'Quantité de ' + item.nom });
+        const line = node('span', { class: 'line num' }, money(item.prix * item.quantite));
+        const minus = node('button', { type: 'button', 'aria-label': 'Un de moins' }, '−'), plus = node('button', { type: 'button', 'aria-label': 'Un de plus' }, '+');
+        const remove = node('button', { type: 'button', class: 'btn btn-row danger remove', 'aria-label': 'Retirer ' + item.nom }, 'Retirer');
         minus.addEventListener('click', () => setQuantity(item, item.quantite - 1, input, line));
         plus.addEventListener('click', () => setQuantity(item, item.quantite + 1, input, line));
         input.addEventListener('change', () => setQuantity(item, input.value, input, line));
-        remove.addEventListener('click', () => { cart.delete(item.id); draw(); search.focus(); });
-        const name = node('div', {}, node('strong', {}, item.nom), node('div', { class: 'muted small' }, money(item.prix) + ' l’unité, ' + item.stock + ' en stock'));
-        return node('tr', {}, node('td', {}, node('input', { type: 'hidden', name: 'medicaments[]', value: item.id }), name),
-          node('td', {}, node('span', { class: 'stepper' }, minus, input, plus)), node('td', { class: 'right nowrap' }, line), node('td', { class: 'right' }, remove));
+        remove.addEventListener('click', () => { cart.delete(item.id); draw(); });
+        return node('li', {}, node('input', { type: 'hidden', name: 'medicaments[]', value: item.id }),
+          node('div', {}, node('strong', {}, item.nom), node('div', { class: 'muted small' }, money(item.prix) + ' la boîte')), line, node('span', { class: 'stepper' }, minus, input, plus), remove);
       }));
-      labelCells(table); refresh();
+      refresh();
     }
     function add(item) {
       const current = cart.get(item.id);
       if (current) current.quantite = Math.min(item.stock, current.quantite + 1); else cart.set(item.id, Object.assign({ quantite: 1 }, item));
-      draw(); search.value = ''; find(); search.focus();
+      draw();
+      if (search.value) { search.value = ''; find(); if (matchMedia('(hover: hover)').matches) search.focus(); }
     }
     async function find() {
       if (controller) controller.abort();
@@ -170,10 +214,19 @@
         if (response.redirected) { location.reload(); return; }
         if (!response.ok) throw new Error(response.status);
         const items = await response.json();
-        results.replaceChildren(...(items.length ? items.map((item) => {
-          const button = node('button', { type: 'button' }, node('span', {}, node('strong', {}, item.nom), node('span', { class: 'muted' }, item.stock + ' en stock, expire le ' + item.expiration)), node('span', { class: 'nowrap num' }, money(item.prix)));
-          button.addEventListener('click', () => add(item)); return button;
-        }) : [node('p', {}, 'Aucun médicament vendable ne correspond. Vérifiez le nom ou le stock.')]));
+        shown = items.map((item) => {
+          // « Paracetamol 500 mg » : le dosage passe sous le nom, comme sur une boite.
+          const cut = /^(.*?\D)\s(\d.*)$/.exec(item.nom);
+          const badge = node('span', { class: 'box-count' });
+          const button = node('button', { type: 'button', class: 'box' + (item.bientot ? ' box-soon' : '') },
+            node('span', { class: 'box-name' }, cut ? cut[1] : item.nom, ...(cut ? [' ', node('span', {}, cut[2])] : [])),
+            node('span', { class: 'box-info' }, item.stock + ' en stock' + (item.bientot ? ', périme le ' + item.expiration : '')),
+            node('span', { class: 'box-price num' }, money(item.prix)), badge);
+          button.addEventListener('click', () => add(item));
+          return { item, badge, button };
+        });
+        results.replaceChildren(...(shown.length ? shown.map((s) => s.button) : [node('p', {}, search.value.trim() ? 'Aucun médicament en stock ne porte ce nom. Vérifiez l’orthographe.' : 'Aucun médicament en stock. Enregistrez d’abord une livraison.')]));
+        marks();
       } catch (error) {
         if (error.name !== 'AbortError') results.replaceChildren(node('p', {}, 'La recherche ne répond pas. Vérifiez la connexion au serveur, puis réessayez.'));
         else return;
@@ -186,12 +239,47 @@
       if (event.key === 'ArrowDown') { const first = $('button', results); if (first) { event.preventDefault(); first.focus(); } }
     });
     results.addEventListener('keydown', (event) => {
-      const move = { ArrowDown: 'nextElementSibling', ArrowUp: 'previousElementSibling' }[event.key];
+      const move = { ArrowDown: 'nextElementSibling', ArrowRight: 'nextElementSibling', ArrowUp: 'previousElementSibling', ArrowLeft: 'previousElementSibling' }[event.key];
       if (move) { event.preventDefault(); (document.activeElement[move] || search).focus(); }
     });
-    paid.addEventListener('input', () => { paidTouched = paid.value !== ''; refresh(); });
-    given.addEventListener('input', refresh);
+    paid.addEventListener('input', refresh); given.addEventListener('input', refresh);
+    $('[name=mode]', pos).addEventListener('change', refresh);
+    $$('[name=_choix]', pos).forEach((radio) => radio.addEventListener('change', () => {
+      if (chosen() === 'partie') { paid.value = ''; $('#montant').hidden = false; paid.focus(); }
+      refresh();
+    }));
+    // Formulaire refuse par le serveur : on retrouve le choix d'apres le montant.
+    const before = parse(paid.value);
+    if (before !== null && cart.size) choice(before === 0 ? 'rien' : before === total() ? 'tout' : 'partie').checked = true;
     draw(); find();
+
+    // Le rappel du panier s'efface quand l'etape 2 ou 3 est a l'ecran.
+    const bar = $('.till-bar'), visible = new Set();
+    const watcher = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target); });
+      bar.classList.toggle('off', visible.size > 0);
+    }, { rootMargin: '0px 0px -160px 0px' });
+    [$('#total'), $('#paiement')].forEach((element) => watcher.observe(element));
+
+    const quick = $('[data-client]');
+    if (quick) quick.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const problem = $('[data-error]', quick), button = $('[type=submit]', quick);
+      problem.hidden = true; button.disabled = true;
+      try {
+        const response = await fetch(quick.action, { method: 'POST', body: new FormData(quick), headers: { Accept: 'application/json' } });
+        if (response.redirected) { location.reload(); return; }
+        const answer = await response.json();
+        if (!response.ok) throw new Error(answer.erreur);
+        const select = $('[name=client_id]', pos);
+        select.append(new Option(answer.nom, answer.id, true, true));
+        quick.closest('dialog').close(); quick.reset();
+      } catch (error) {
+        problem.textContent = error instanceof SyntaxError || error instanceof TypeError ? 'Le client n’a pas été ajouté. Vérifiez la connexion, puis réessayez.' : error.message;
+        problem.hidden = false;
+      }
+      button.disabled = false;
+    });
   }
 
   /* Achat : ajout et retrait de lignes */

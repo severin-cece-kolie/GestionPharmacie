@@ -46,7 +46,7 @@ final class StockController extends Controller
     public function movements(Request $request): void
     {
         $filters = ['medicament' => (int) $request->query('medicament'), 'lot' => (int) $request->query('lot'), 'type' => $request->query('type')];
-        $this->render('stocks/mouvements', 'Mouvements de stock', ['list' => $this->lots->movements($filters, $request->pageNumber()), 'filters' => $filters]);
+        $this->render('stocks/mouvements', 'Entrées et sorties', ['list' => $this->lots->movements($filters, $request->pageNumber()), 'filters' => $filters]);
     }
 
     public function adjust(Request $request): void
@@ -80,6 +80,6 @@ final class StockController extends Controller
             http_response_code(422);
             $errors = $validator->errors;
         }
-        $this->render('stocks/ajuster', 'Ajuster un lot', ['lot' => $lot, 'values' => $values, 'errors' => $errors, 'types' => self::TYPES]);
+        $this->render('stocks/ajuster', 'Corriger un lot', ['lot' => $lot, 'values' => $values, 'errors' => $errors, 'types' => self::TYPES]);
     }
 }

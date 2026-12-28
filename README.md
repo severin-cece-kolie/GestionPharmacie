@@ -36,7 +36,7 @@ Pour une vraie pharmacie, ou pour **mettre à niveau une base existante**, suivr
 | `app/Controllers/` | Lecture de la requête et choix de la vue |
 | `app/Services/` | Règles métier : ventes, stock, achats, comptes |
 | `app/Models/` | Requêtes SQL |
-| `config/` | Routes et droits |
+| `config/` | Routes, droits et textes d'aide |
 | `database/migrations/` | Évolutions de la base |
 | `bin/` | Migration, création d'administrateur, contrôle de cohérence |
 
