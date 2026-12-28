@@ -42,6 +42,8 @@ ALTER LOGIN [Diddy] DISABLE;
 
 **Ce que devient l'existant :** le stock de chaque médicament est repris dans un lot `INITIAL` avec sa date de péremption, et les montants déjà payés deviennent des paiements de type « reprise ». Le prix d'achat de ce stock est inconnu : le bénéfice des ventes correspondantes est affiché comme partiel. Vous pouvez répartir un lot `INITIAL` par ajustement après un inventaire.
 
+**Tables `utilisateurs` ou `fournisseurs` déjà présentes :** certaines bases en contiennent, d'une version intermédiaire. Elles sont conservées intactes sous les noms `utilisateurs_ancien` et `fournisseurs_ancien`. Les anciens comptes ne sont pas repris : recréez-les dans l'application. Si l'ancienne table `fournisseurs` contient des lignes, la migration s'arrête sans rien modifier.
+
 **Revenir en arrière :** restaurez la sauvegarde et remettez l'ancienne version. Les ventes saisies entre-temps seraient perdues ; décidez donc avant la réouverture.
 
 ## 3. Base et comptes SQL
