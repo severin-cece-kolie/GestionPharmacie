@@ -1,0 +1,16 @@
+# Installation simple (XAMPP) : seul public/ est servi. Mieux : faire pointer
+# DocumentRoot directement sur public/ (voir docs/03-INSTALLATION.md).
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^public/ - [L]
+    RewriteRule ^(index\.php)?$ - [L]
+    RewriteRule ^ - [F,L]
+</IfModule>
+# Sans mod_rewrite : dossiers et fichiers sensibles de la racine.
+<IfModule mod_alias.c>
+    RedirectMatch 403 "/(\.git|vendor)(/|$)"
+</IfModule>
+<FilesMatch "^(\.env.*|\.git.*|.*\.(sql|md|json|lock|xml|dist))$">
+    Require all denied
+</FilesMatch>

@@ -1,82 +1,20 @@
-<div class="content-card">
-  <div class="card-head">
-    <h5><i class="bi bi-receipt me-2"></i>Liste des ventes</h5>
-    <a href="index.php?page=ventes&action=create" class="btn-primary-custom">
-      <i class="bi bi-plus-lg"></i> Enregistrer une vente
-    </a>
-  </div>
-  <div class="card-body-custom p-0">
-    <?php if (empty($ventes)): ?>
-      <div class="empty-state">
-        <i class="bi bi-inbox"></i>
-        <p>Aucune vente enregistr&eacute;e.</p>
-        <a href="index.php?page=ventes&action=create" class="btn-primary-custom mt-3">
-          <i class="bi bi-plus-lg"></i> Enregistrer une vente
-        </a>
-      </div>
-    <?php else: ?>
-      <div class="table-responsive">
-        <table class="custom-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Client</th>
-              <th>Date</th>
-              <th>Total vente</th>
-              <th>Montant pay&eacute;</th>
-              <th>Reste &agrave; payer</th>
-              <th>Statut</th>
-              <th>M&eacute;dicaments vendus</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <?php foreach ($ventes as $vente): ?>
-              <?php
-                $totalVente = (float) $vente['total_vente'];
-                $montantPaye = (float) $vente['montant_paye'];
-                $reste = max(0, $totalVente - $montantPaye);
-
-                if ($montantPaye >= $totalVente) {
-                    $statutLabel = 'Payee';
-                    $statutClass = 'success';
-                } elseif ($montantPaye > 0) {
-                    $statutLabel = 'Partielle';
-                    $statutClass = 'warning';
-                } else {
-                    $statutLabel = 'Non payee';
-                    $statutClass = 'danger';
-                }
-              ?>
-              <tr>
-                <td><?= h($vente['id']) ?></td>
-                <td><?= h($vente['client_nom']) ?></td>
-                <td><?= h(formatDateTimeValue($vente['date_vente'])) ?></td>
-                <td><?= h(formatMoney($vente['total_vente'])) ?></td>
-                <td><?= h(formatMoney($vente['montant_paye'])) ?></td>
-                <td><?= h(formatMoney($reste)) ?></td>
-                <td><span class="status-badge <?= h($statutClass) ?>"><?= h($statutLabel) ?></span></td>
-                <td><span class="status-badge info"><?= h($vente['nombre_medicaments']) ?></span></td>
-                <td>
-                  <div class="d-flex gap-2">
-                    <a class="btn-icon view" title="Voir" href="index.php?page=ventes&action=show&id=<?= h($vente['id']) ?>">
-                      <i class="bi bi-eye"></i>
-                    </a>
-                    <?php if ($reste > 0): ?>
-                      <a class="btn-icon edit" title="Regler le reste" href="index.php?page=ventes&action=regler&id=<?= h($vente['id']) ?>">
-                        <i class="bi bi-cash-coin"></i>
-                      </a>
-                    <?php endif; ?>
-                    <a class="btn-icon delete" title="Supprimer" href="index.php?page=ventes&action=delete&id=<?= h($vente['id']) ?>" onclick="return confirm('Supprimer cette vente et remettre le stock ?')">
-                      <i class="bi bi-trash"></i>
-                    </a>
-                  </div>
-                </td>
-              </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-    <?php endif; ?>
-  </div>
-</div>
+<?php use App\Core\View; use App\Models\Vente; $filtered = array_filter($filters) !== [] ?>
+<section class="panel">
+  <form class="filters" method="get"><input type="hidden" name="page" value="ventes">
+    <label class="grow">Client ou numéro<input type="search" name="q" value="<?= h($filters['q']) ?>"></label>
+    <label>Paiement<select name="etat"><option value="">Tous</option><?php foreach (Vente::ETATS as $key => [$label]): ?><option value="<?= h($key) ?>"<?= $key === $filters['etat'] ? ' selected' : '' ?>><?= h($label) ?></option><?php endforeach ?></select></label>
+    <label>Du<input type="date" name="du" value="<?= h($filters['du']) ?>"></label><label>Au<input type="date" name="au" value="<?= h($filters['au']) ?>"></label>
+    <button class="btn"><?= icon('search') ?>Rechercher</button>
+  </form>
+  <?php if ($list['items'] === []): ?><?= $filtered ? View::partial('composants/vide', ['title' => 'Aucune vente ne correspond', 'text' => 'Changez les filtres ou la période.', 'iconName' => 'search']) : View::partial('composants/vide', ['title' => 'Aucune vente', 'text' => 'Les ventes enregistrées à la caisse apparaîtront ici.', 'iconName' => 'receipt']) ?>
+  <?php else: ?>
+  <div class="table-wrap"><table class="cards"><thead><tr><th>Numéro</th><th>Client</th><th>Date</th><th class="right">Articles</th><th class="right">Total</th><th class="right">Payé</th><th class="right">Reste</th><th>Paiement</th><th></th></tr></thead>
+  <tbody><?php foreach ($list['items'] as $sale): $show = url('ventes', ['action' => 'show', 'id' => $sale['id']]); ?><tr>
+    <td><a href="<?= h($show) ?>"><strong><?= h(Vente::numero($sale['id'])) ?></strong></a></td><td><?= h($sale['client_nom']) ?></td><td class="nowrap"><?= h(formatDateTimeValue($sale['date_vente'])) ?></td>
+    <td class="right"><?= h($sale['nombre_articles']) ?></td><td class="right nowrap"><?= h(formatMoney($sale['total_net'])) ?></td><td class="right nowrap"><?= h(formatMoney($sale['montant_paye'])) ?></td><td class="right nowrap"><?= (float) $sale['reste'] > 0 ? h(formatMoney($sale['reste'])) : '–' ?></td>
+    <td><?= badge(...Vente::ETATS[$sale['etat']]) ?></td>
+    <td><div class="row-actions">
+      <?php if ((float) $sale['reste'] > 0 && $user->can('ventes.encaisser')): ?><a class="btn btn-icon" href="<?= h(url('ventes', ['action' => 'regler', 'id' => $sale['id']])) ?>" aria-label="Régler le reste" title="Régler le reste"><?= icon('cash-coin') ?></a><?php endif ?>
+      <a class="btn btn-icon" href="<?= h($show) ?>" aria-label="Voir la vente" title="Voir"><?= icon('eye') ?></a></div></td>
+  </tr><?php endforeach ?></tbody></table></div><?= View::partial('composants/pagination', ['list' => $list]) ?><?php endif ?>
+</section>

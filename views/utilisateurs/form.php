@@ -1,0 +1,8 @@
+<?php $form = new App\Core\Form($values, $errors) ?>
+<section class="panel narrow"><form class="panel-body" method="post" autocomplete="off" action="<?= h(url('utilisateurs', $row === null ? ['action' => 'create'] : ['action' => 'edit', 'id' => $row['id']])) ?>"><?= csrfField() ?>
+  <?php if (isset($errors['general'])): ?><div class="notice notice-danger" role="alert"><p><?= h($errors['general']) ?></p></div><br><?php endif ?>
+  <div class="field-row"><?= $form->input('nom', 'Nom', 'text', ['required' => true, 'maxlength' => 100]) ?><?= $form->input('identifiant', 'Identifiant de connexion', 'text', ['required' => true, 'maxlength' => 60, 'autocapitalize' => 'none', 'autocomplete' => 'off']) ?></div>
+  <div class="field-row"><?= $form->select('role_id', 'Rôle', $roles, ['required' => true], 'Choisir') ?><?= $form->select('employe_id', 'Employé', $employees, [], 'Aucun') ?></div>
+  <?= $form->input('mot_de_passe', $row === null ? 'Mot de passe provisoire' : 'Nouveau mot de passe provisoire', 'password', ['required' => $row === null, 'autocomplete' => 'new-password'], ($row === null ? '' : 'Laissez vide pour ne pas le changer. ') . 'La personne devra le remplacer à sa prochaine connexion.') ?>
+  <?php if ($row !== null): ?><div class="field"><label class="check"><input type="checkbox" name="actif" value="1"<?= (int) $values['actif'] ? ' checked' : '' ?>> Compte actif (décochez pour bloquer la connexion)</label></div><?php endif ?>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">Enregistrer</button><a class="btn" href="<?= h(url('utilisateurs')) ?>">Annuler</a></div></form></section>

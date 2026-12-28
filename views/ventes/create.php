@@ -1,158 +1,26 @@
-<form method="POST" action="index.php?page=ventes&action=create" id="venteForm">
-  <div class="row g-4">
-    <div class="col-lg-5">
-      <div class="content-card">
-        <div class="card-head">
-          <h5><i class="bi bi-receipt me-2"></i>Informations de la vente</h5>
-        </div>
-        <div class="card-body-custom">
-          <div class="form-section-title">Client et paiement</div>
-          <div class="mb-3">
-            <label class="form-label">Client <span class="text-danger">*</span></label>
-            <select name="client_id" class="form-select" required>
-              <option value="">-- Choisir un client --</option>
-              <?php foreach ($clients as $client): ?>
-                <option value="<?= h($client['id']) ?>" <?= (string) $old['client_id'] === (string) $client['id'] ? 'selected' : '' ?>>
-                  <?= h($client['nom']) ?> - <?= h($client['telephone']) ?>
-                </option>
-              <?php endforeach; ?>
-            </select>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Date de vente</label>
-            <input type="text" class="form-control" value="Automatique a l'enregistrement" readonly>
-          </div>
-          <div class="mb-4">
-            <label class="form-label">Montant pay&eacute; <span class="text-danger">*</span></label>
-            <input type="number" name="montant_paye" id="montantPaye" class="form-control" value="<?= h($old['montant_paye']) ?>" min="0" step="0.01" required>
-          </div>
-          <div class="alert-custom alert-info-custom mb-0">
-            <i class="bi bi-info-circle-fill"></i>
-            Le prix unitaire est repris depuis la table des m&eacute;dicaments.
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-lg-7">
-      <div class="content-card">
-        <div class="card-head">
-          <h5><i class="bi bi-capsule me-2"></i>M&eacute;dicaments vendus</h5>
-          <span class="status-badge info">Total estim&eacute; : <span id="totalVente">0 GNF</span></span>
-        </div>
-        <div class="card-body-custom p-0">
-          <?php if (empty($medicaments)): ?>
-            <div class="empty-state">
-              <i class="bi bi-inbox"></i>
-              <p>Aucun m&eacute;dicament disponible.</p>
-            </div>
-          <?php else: ?>
-            <div class="table-responsive">
-              <table class="custom-table">
-                <thead>
-                  <tr>
-                    <th>Choix</th>
-                    <th>M&eacute;dicament</th>
-                    <th>Prix</th>
-                    <th>Stock</th>
-                    <th>Expiration</th>
-                    <th>Quantit&eacute;</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <?php foreach ($medicaments as $medicament): ?>
-                    <?php
-                      $id = (string) $medicament['id'];
-                      $checked = in_array($id, array_map('strval', $old['medicaments']), true);
-                      $quantite = $old['quantites'][$id] ?? '';
-                      $isExpire = ($medicament['statut'] ?? '') === 'expire';
-                    ?>
-                    <tr>
-                      <td>
-                        <input
-                          class="form-check-input medicament-check"
-                          type="checkbox"
-                          name="medicaments[]"
-                          value="<?= h($id) ?>"
-                          data-prix="<?= h($medicament['prix']) ?>"
-                          <?= $checked ? 'checked' : '' ?>
-                          <?= $isExpire ? 'disabled' : '' ?>
-                        >
-                      </td>
-                      <td>
-                        <?= h($medicament['nom']) ?>
-                        <?php if ($isExpire): ?>
-                          <span class="status-badge danger ms-2">Expire</span>
-                        <?php endif; ?>
-                      </td>
-                      <td><?= h(formatMoney($medicament['prix'])) ?></td>
-                      <td><?= h($medicament['quantite']) ?></td>
-                      <td><?= h(formatDateValue($medicament['date_expiration'])) ?></td>
-                      <td style="min-width: 110px;">
-                        <input
-                          type="number"
-                          name="quantites[<?= h($id) ?>]"
-                          class="form-control quantite-input"
-                          min="1"
-                          value="<?= h($quantite) ?>"
-                          data-med-id="<?= h($id) ?>"
-                          <?= $isExpire ? 'disabled' : '' ?>
-                        >
-                      </td>
-                    </tr>
-                  <?php endforeach; ?>
-                </tbody>
-              </table>
-            </div>
-          <?php endif; ?>
-        </div>
-        <div class="card-body-custom">
-          <div class="d-flex gap-2">
-            <button type="submit" class="btn-primary-custom">
-              <i class="bi bi-floppy"></i> Enregistrer
-            </button>
-            <a href="index.php?page=ventes" class="btn-secondary-custom">
-              <i class="bi bi-x-lg"></i> Annuler
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
+<?php use App\Models\Vente; $form = new App\Core\Form($values, $errors) ?>
+<?php if (isset($errors['panier'])): ?><div class="notice notice-danger" role="alert"><?= icon('exclamation-triangle') ?><p><?= h($errors['panier']) ?></p></div><?php endif ?>
+<?php if ($clients === []): ?><div class="notice notice-warning"><?= icon('people') ?><p>Une vente doit être rattachée à un client. <a href="<?= h(url('clients', ['action' => 'create'])) ?>">Ajoutez un premier client</a>, par exemple « Client comptoir ».</p></div><?php endif ?>
+<form id="caisse" class="cols" method="post" action="<?= h(url('ventes', ['action' => 'create'])) ?>" data-panier="<?= h(json_encode($cart)) ?>">
+  <?= csrfField() ?><input type="hidden" name="jeton" value="<?= h($values['jeton']) ?>"><input type="hidden" name="total_affiche">
+  <div class="c7 stack">
+    <section class="panel">
+      <div class="panel-body"><label class="sr-only" for="recherche">Chercher un médicament</label><span class="search-box"><?= icon('search') ?><input id="recherche" type="search" placeholder="Nom du médicament, puis Entrée" autocomplete="off" autofocus></span></div>
+      <div class="results" id="resultats" aria-label="Résultats"></div>
+    </section>
+    <section class="panel"><div class="panel-head"><h2>Panier</h2></div>
+      <div class="empty" id="panier-vide"><?= icon('cart3') ?><p><strong>Le panier est vide</strong>Cherchez un médicament ci-dessus pour l'ajouter.</p></div>
+      <table class="cards" hidden><thead><tr><th>Médicament</th><th>Quantité</th><th class="right">Total</th><th></th></tr></thead><tbody id="panier"></tbody></table>
+    </section>
   </div>
+  <section class="panel c5"><div class="panel-body">
+    <div class="total"><h2>Total</h2><output id="total" class="num">0 GNF</output></div><br>
+    <?= $form->select('client_id', 'Client', $clients, ['required' => true], 'Choisir un client') ?>
+    <div class="field-row"><?= $form->select('mode', 'Mode de paiement', Vente::MODES, ['required' => true]) ?>
+    <?= $form->money('montant_paye', 'Montant payé', ['required' => true]) ?></div>
+    <p class="help" id="reste" aria-live="polite"></p>
+    <div class="field"><label for="recu">Somme reçue <span class="optional">pour calculer la monnaie</span></label><span class="input-suffix"><input id="recu" type="text" inputmode="decimal" autocomplete="off"><span>GNF</span></span><p class="help" id="monnaie" aria-live="polite"></p></div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit"><?= icon('check-circle') ?>Enregistrer la vente</button><a class="btn" href="<?= h(url('ventes')) ?>">Annuler</a></div>
+  </div></section>
 </form>
-
-<script>
-  function formatGnf(value) {
-    return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(value) + ' GNF';
-  }
-
-  function updateTotalVente() {
-    let total = 0;
-    document.querySelectorAll('.medicament-check').forEach(function (checkbox) {
-      if (!checkbox.checked) {
-        return;
-      }
-
-      const input = document.querySelector('.quantite-input[data-med-id="' + checkbox.value + '"]');
-      const quantite = parseInt(input && input.value ? input.value : '0', 10);
-      const prix = parseFloat(checkbox.dataset.prix || '0');
-      if (quantite > 0) {
-        total += quantite * prix;
-      }
-    });
-    document.getElementById('totalVente').textContent = formatGnf(total);
-
-    const montantPaye = document.getElementById('montantPaye');
-    if (montantPaye) {
-      montantPaye.value = total > 0 ? total.toFixed(2) : '';
-      montantPaye.max = total.toFixed(2);
-    }
-  }
-
-  document.querySelectorAll('.medicament-check, .quantite-input').forEach(function (element) {
-    element.addEventListener('input', updateTotalVente);
-    element.addEventListener('change', updateTotalVente);
-  });
-
-  updateTotalVente();
-</script>
+<noscript><div class="notice notice-warning"><p>La caisse a besoin de JavaScript. Activez-le dans le navigateur.</p></div></noscript>
