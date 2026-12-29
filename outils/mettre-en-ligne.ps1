@@ -21,6 +21,15 @@ function Cf($methode, $chemin, $corps) {
     if ($null -ne $corps) { $p.Body = (ConvertTo-Json -InputObject $corps -Depth 12 -Compress); $p.ContentType = 'application/json' }
     try { $r = Invoke-RestMethod @p } catch {
         $detail = if ($_.ErrorDetails) { $_.ErrorDetails.Message } else { $_.Exception.Message }
+        # Windows PowerShell 5.1 ne lit pas toujours la reponse d'erreur.
+        if (-not $_.ErrorDetails -and $_.Exception.Response -is [Net.HttpWebResponse]) {
+            try {
+                $flux = $_.Exception.Response.GetResponseStream()
+                if ($flux.CanSeek) { $flux.Position = 0 }
+                $texte = (New-Object IO.StreamReader $flux).ReadToEnd()
+                if ($texte) { $detail = $texte }
+            } catch { }
+        }
         try { $detail = (@((ConvertFrom-Json $detail).errors) | ForEach-Object { "$($_.code) $($_.message)" }) -join ' ; ' } catch { }
         throw "Cloudflare refuse ($methode $($chemin -replace '[a-f0-9]{32}', '...')) : $detail"
     }
@@ -139,7 +148,8 @@ if (-not $app) {
         $app = Cf POST "/accounts/$compte/access/apps" @{ name = 'Caisse'; type = 'self_hosted'; domain = $hote; session_duration = '24h'; allowed_idps = @($code.id); auto_redirect_to_identity = $true; app_launcher_visible = $false; http_only_cookie_attribute = $true }
     } catch {
         if ($actif) { throw }
-        Write-Host $_.Exception.Message
+        Write-Host 'Normal à ce stade : la protection et le tunnel seront créés quand Cloudflare gérera le domaine.'
+        Write-Host "(détail : $($_.Exception.Message))"
         Suite-Vendeur; exit 0
     }
 }
