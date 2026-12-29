@@ -18,6 +18,18 @@ powershell -ExecutionPolicy Bypass -File outils\preparer-acces-distant.ps1
 
 Puis redémarrer Apache dans le panneau XAMPP. L'entrée ne sert que `public/` : ni phpMyAdmin, ni les autres projets. `-EnTeteIp X-Forwarded-For` si le tunnel n'est pas celui de Cloudflare ; `-Retirer` pour annuler.
 
+## Tout configurer avec Cloudflare
+
+Dans PowerShell ouvert **en administrateur**, le domaine étant déjà ajouté à Cloudflare (offre Free) :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File outils\mettre-en-ligne.ps1 -Domaine exemple.com
+```
+
+Le programme copie et compare les réglages DNS, crée la protection par code e-mail, installe le tunnel, puis vérifie que l'adresse ne répond pas sans code. Il ne supprime aucune ligne DNS existante et peut être relancé. La clé Cloudflare est demandée à l'écran et n'est pas enregistrée. Droits de la clé : Zone DNS (Edit), Zone (Read), Cloudflare Tunnel (Edit), Access Apps and Policies (Edit), Access Organizations, Identity Providers, and Groups (Edit).
+
+Le changement des serveurs de noms se fait à la main chez le vendeur du domaine, seulement quand le programme le demande.
+
 ## Avant d'ouvrir l'accès
 
 - Un compte et un mot de passe propre à chaque personne ; comptes inutilisés désactivés.

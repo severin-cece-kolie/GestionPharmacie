@@ -49,6 +49,7 @@ Sans ces variables, seuls les tests unitaires s'exécutent. Les suites peuvent t
 | Même parcours sur le site Netlify réel, avec des données d'essai | Réussi |
 | Coupure de connexion, puis retour | Essai suivant réussi, puis aucun envoi sans changement |
 | `outils/preparer-acces-distant.ps1` avec Apache sous Linux : accès local inchangé, cookies `Secure`, vraie adresse du visiteur enregistrée, autres dossiers inaccessibles, retour en arrière. Tunnel non essayé | Réussi |
+| `outils/mettre-en-ligne.ps1` sous PowerShell 7 contre un faux Cloudflare : première mise en place, relance, lignes DNS en trop, protection absente, mauvaise clé, DNSSEC. Vrai Cloudflare et installation du service non essayés | Réussi |
 | `outils/sauvegarder.ps1` sous PowerShell 7 : sauvegarde vérifiée, puis dossier interdit | Réussi, puis échec signalé avec code 1 |
 
 ### Vitesse avec 100 000 ventes, 2 000 médicaments et 3 000 clients
