@@ -93,7 +93,7 @@ main { padding: 1.25rem 2rem 3rem; max-width: 1480px; }
   :root[data-nav="compact"] .nav :is(li a, .brand, .nav-sell, .nav-fold, summary) { justify-content: center; padding-inline: 0; }
 }
 @media (max-width: 999px) {
-  .facts { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } .tiles { grid-template-columns: 1fr 1fr; }
+  .facts { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } .facts div:has(> .big) { grid-column: 1 / -1; } .tiles { grid-template-columns: 1fr 1fr; }
   .selling .bar-title p { display: none; }
   .pile { display: contents; } .pile > * { grid-column: 1 / -1; min-width: 0; } .late { order: 1; }
   .selling .bar-back { display: inline-flex; padding-inline: .6rem; margin-left: -.6rem; }
