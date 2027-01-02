@@ -1,11 +1,13 @@
 ﻿# Acces distant complet par Cloudflare : verifie les DNS, pose la protection par code e-mail, cree le tunnel.
 # A lancer dans PowerShell ouvert en administrateur. Peut etre relance sans risque : il reprend ou il en etait.
 #   powershell -ExecutionPolicy Bypass -File outils\mettre-en-ligne.ps1 -Domaine exemple.com
+# Changer les personnes autorisees : ajouter -Personnes "a@exemple.com,b@exemple.com" (remplace la liste).
 # La cle Cloudflare est demandee a l'ecran ; elle n'est ni affichee ni enregistree.
 param(
     [Parameter(Mandatory = $true)][ValidatePattern('^[a-z0-9-]+(\.[a-z0-9-]+)+$')][string]$Domaine,
     [ValidatePattern('^[a-z0-9-]+$')][string]$Nom = 'caisse',
     [int]$Port = 8090,
+    [string]$Personnes = '',
     [string]$Api = 'https://api.cloudflare.com/client/v4'
 )
 $ErrorActionPreference = 'Stop'
@@ -154,12 +156,22 @@ if (-not $app) {
     }
 }
 $regles = @(Cf GET "/accounts/$compte/access/apps/$($app.id)/policies" | Where-Object { $_ })
-if ($regles.Count -eq 0) {
-    $saisie = if ($test) { $env:GP_MAILS_TEST } else { Read-Host 'Adresses e-mail autorisées, séparées par des virgules' }
+if ($regles.Count -eq 0 -or $Personnes -ne '') {
+    $saisie = if ($Personnes -ne '') { $Personnes } elseif ($test) { $env:GP_MAILS_TEST } else { Read-Host 'Adresses e-mail autorisées, séparées par des virgules' }
     $mails = @($saisie -split '[,; ]+' | Where-Object { $_ } | ForEach-Object { $_.ToLower() })
     if ($mails.Count -eq 0 -or @($mails | Where-Object { $_ -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$' }).Count) { Arret 'adresse e-mail absente ou incorrecte. Relancez la commande.' }
-    Cf POST "/accounts/$compte/access/apps/$($app.id)/policies" @{ name = 'Personnes autorisees'; decision = 'allow'; precedence = 1; include = @($mails | ForEach-Object { @{ email = @{ email = $_ } } }) } | Out-Null
-    Write-Host "$($mails.Count) personne(s) autorisée(s)."
+    foreach ($ancienne in $regles) { Write-Host "Règle trouvée : $($ancienne.name) [$($ancienne.decision)] $(ConvertTo-Json -InputObject @{ include = @($ancienne.include); require = @($ancienne.require); exclude = @($ancienne.exclude) } -Depth 8 -Compress)" }
+    $regle = @{ name = 'Personnes autorisees'; decision = 'allow'; precedence = 1; include = @($mails | ForEach-Object { @{ email = @{ email = $_ } } }); require = @(); exclude = @() }
+    $notre = @($regles | Where-Object { $_.name -eq $regle.name }) | Select-Object -First 1
+    if (-not $notre) { Cf POST "/accounts/$compte/access/apps/$($app.id)/policies" $regle | Out-Null }
+    elseif ($notre.reusable) { $regle.Remove('precedence'); Cf PUT "/accounts/$compte/access/policies/$($notre.id)" $regle | Out-Null }
+    else { Cf PUT "/accounts/$compte/access/apps/$($app.id)/policies/$($notre.id)" $regle | Out-Null }
+    # Relecture : on affiche ce que Cloudflare a vraiment retenu.
+    $lues = @(Cf GET "/accounts/$compte/access/apps/$($app.id)/policies" | Where-Object { $_ -and $_.name -eq $regle.name } | ForEach-Object { $_.include } | ForEach-Object { $_.email.email } | Where-Object { $_ })
+    if (@($mails | Where-Object { $lues -notcontains $_ }).Count) { Arret "Cloudflare n'a pas retenu toutes les adresses. Retenues : $($lues -join ', ')" }
+    Write-Host "Personnes autorisées : $($lues -join ', ')"
+    $autres = @($regles | Where-Object { $_.name -ne $regle.name })
+    if ($autres.Count) { Write-Host "ATTENTION, autres règles à vérifier : $(($autres | ForEach-Object { "$($_.name) [$($_.decision)]" }) -join ', ')" -ForegroundColor Yellow }
 } else { Write-Host 'Déjà en place.' }
 
 Etape '5/6 Tunnel'

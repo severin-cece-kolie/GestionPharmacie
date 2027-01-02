@@ -28,6 +28,8 @@ powershell -ExecutionPolicy Bypass -File outils\mettre-en-ligne.ps1 -Domaine exe
 
 Le programme copie et compare les réglages DNS, crée la protection par code e-mail, installe le tunnel, puis vérifie que l'adresse ne répond pas sans code. Il ne supprime aucune ligne DNS existante et peut être relancé. La clé Cloudflare est demandée à l'écran et n'est pas enregistrée. Droits de la clé : Zone DNS (Edit), Zone (Read), Cloudflare Tunnel (Edit), Access Apps and Policies (Edit), Access Organizations, Identity Providers, and Groups (Edit).
 
+Pour changer les personnes autorisées, ajouter `-Personnes "a@exemple.com,b@exemple.com"` : la liste entière est remplacée.
+
 Le changement des serveurs de noms se fait à la main chez le vendeur du domaine, seulement quand le programme le demande.
 
 ## Avant d'ouvrir l'accès
